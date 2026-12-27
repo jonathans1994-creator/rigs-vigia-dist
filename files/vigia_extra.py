@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Vigia extra (so avisa, nao mexe em nada): minerador reiniciando em loop
+# (v3: teste de atualizacao de ponta a ponta; sem mudanca de comportamento)
 # e minerador sem nenhum share aceito por muito tempo.
 import json, os, sys, time
 sys.path.insert(0, "/home/user")
