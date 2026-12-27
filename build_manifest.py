@@ -8,7 +8,7 @@ BK = {"src": "files/backup_config.py", "dst": H + "backup_config.py"}
 roles = {
   "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
   "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
-  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD, BK],
+  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD],
 }
 for r in roles.values():
     for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])

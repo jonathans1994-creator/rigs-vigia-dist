@@ -1,6 +1,6 @@
 {
- "versao": "v1",
- "seq": 1,
+ "versao": "v2",
+ "seq": 2,
  "roles": {
   "cpu": [
    {
@@ -49,11 +49,6 @@
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
     "sha256": "55c62b9450dd81691ab9874fcb48985bd39d3193a96828834e43a0352d84e9dc"
-   },
-   {
-    "src": "files/backup_config.py",
-    "dst": "/home/user/backup_config.py",
-    "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    }
   ]
  }
