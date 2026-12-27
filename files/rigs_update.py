@@ -74,7 +74,7 @@ def ativo(svc):
 
 def reiniciar(svc):
     subprocess.run(["systemctl", "restart", svc], timeout=60)
-    time.sleep(0)
+    time.sleep(int(os.environ.get("RU_ESPERA", "20")))   # espera o servico firmar antes de conferir
     return ativo(svc)
 
 def main(argv):

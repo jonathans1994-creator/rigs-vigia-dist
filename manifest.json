@@ -1,6 +1,6 @@
 {
- "versao": "v3",
- "seq": 3,
+ "versao": "v4",
+ "seq": 4,
  "roles": {
   "cpu": [
    {
@@ -12,7 +12,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "55c62b9450dd81691ab9874fcb48985bd39d3193a96828834e43a0352d84e9dc"
+    "sha256": "c243cc68ddcffd82146ad55443e1d7222dead4d35f18415b1a8518897463ae79"
    },
    {
     "src": "files/backup_config.py",
@@ -30,7 +30,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "55c62b9450dd81691ab9874fcb48985bd39d3193a96828834e43a0352d84e9dc"
+    "sha256": "c243cc68ddcffd82146ad55443e1d7222dead4d35f18415b1a8518897463ae79"
    },
    {
     "src": "files/backup_config.py",
@@ -48,7 +48,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "55c62b9450dd81691ab9874fcb48985bd39d3193a96828834e43a0352d84e9dc"
+    "sha256": "c243cc68ddcffd82146ad55443e1d7222dead4d35f18415b1a8518897463ae79"
    }
   ]
  }
