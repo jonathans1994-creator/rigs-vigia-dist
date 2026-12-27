@@ -14,6 +14,7 @@ BENCH  = P("SW_BENCH", "/home/user/bench/RUNNING")
 LOG    = P("SW_LOG", "/home/user/cpu_sw.log")
 ESPERA = int(P("SW_ESPERA", "20"))          # segundos entre leituras ao confirmar a troca
 TEMPO_OK = int(P("SW_TEMPO_OK", "240"))     # quanto esperar para confirmar hash>0 apos a troca
+TEMPO_GPU = int(P("SW_TEMPO_GPU", "480"))
 TEMPO_SHARE = int(P("SW_TEMPO_SHARE", "1500"))  # 25 min: sem share aceito -> volta
 
 # moedas que o xmrig-new faz (mesmo minerador, so troca o pool)
@@ -70,15 +71,47 @@ def coin_atual():
     if re.fullmatch(r"xtm-rx[a-z-]*\.kryptex\.network:7038", p): return "xtm"
     return "outro"
 
+def _blocos():
+    try: p = json.load(open(STATS))["params"]
+    except Exception: return []
+    return [p[k] for k in sorted(p) if k.startswith("miner_stats") and isinstance(p[k], dict)]
+
+def _tot(ms):
+    hs = ms.get("hs"); un = ms.get("hs_units", "hs")
+    try: tot = sum(hs) if isinstance(hs, list) else float(hs or 0)
+    except Exception: tot = 0.0
+    return tot * {"hs": 1, "khs": 1e3, "mhs": 1e6}.get(un, 1)
+
+def _eh_cpu(ms):
+    return str(ms.get("algo") or "").lower().startswith("rx")
+
 def hs_atual():
-    try:
-        p = json.load(open(STATS))["params"]; ms = p.get("miner_stats", {})
-        hs = ms.get("hs"); un = ms.get("hs_units", "hs")
-        tot = sum(hs) if isinstance(hs, list) else float(hs or 0)
-        tot *= {"hs": 1, "khs": 1e3, "mhs": 1e6}.get(un, 1)
-        ar = ms.get("ar") or [0, 0]
-        return tot, int(ar[0]), int(ar[1]), int(ms.get("uptime") or 0)
+    """estatisticas do minerador de CPU (algo rx/*). Em rigs com GPU+CPU o Hive separa em miner_stats e miner_stats2."""
+    bl = _blocos()
+    if not bl: return 0.0, 0, 0, 0
+    cpu = [b for b in bl if _eh_cpu(b)]
+    ms = cpu[0] if cpu else bl[0]
+    ar = ms.get("ar") or [0, 0]
+    try: return _tot(ms), int(ar[0]), int(ar[1]), int(ms.get("uptime") or 0)
     except Exception: return 0.0, 0, 0, 0
+
+def gpu_hs():
+    """hashrate do(s) outro(s) minerador(es) (GPU) quando a rig tem GPU+CPU; None se nao tem"""
+    bl = _blocos()
+    outros = [b for b in bl if not _eh_cpu(b)]
+    if not outros or not any(_eh_cpu(b) for b in bl): return None
+    return sum(_tot(b) for b in outros)
+
+def espera_gpu(antes):
+    """depois da troca, confere se a GPU voltou (>=70% do que fazia). So avisa; nao desfaz a troca."""
+    if not antes: return None
+    t0 = time.time(); melhor = 0.0
+    while time.time() - t0 < TEMPO_GPU:
+        g = gpu_hs() or 0.0
+        melhor = max(melhor, g / antes)
+        if melhor >= 0.7: break
+        time.sleep(ESPERA)
+    return melhor
 
 def mexe_wallet(novo):
     t = open(WALLET).read()
@@ -126,6 +159,7 @@ def confirma():
 
 def troca(origem, destino, motivo, est):
     log("TROCA %s -> %s (%s)" % (origem, destino, motivo))
+    gpu_antes = gpu_hs()
     try: ts = mexe_wallet(destino)
     except Exception as e:
         log("nao troquei: %s" % e); notifica("⚠️ CPU: não consegui preparar a troca para %s (%s). Nada foi mudado." % (COINS[destino]["nome"], e))
@@ -133,9 +167,14 @@ def troca(origem, destino, motivo, est):
     rc = reinicia()
     ok = rc == 0 and confirma()
     if ok:
+        gtxt = ""
+        if gpu_antes:
+            r = espera_gpu(gpu_antes)
+            gtxt = " GPU: %s." % ("voltou a %d%% do que fazia" % round(r * 100) if r and r >= 0.7 else "ainda NÃO voltou ao normal (%d%%), confira" % round((r or 0) * 100))
+            log("gpu apos troca: %s" % gtxt)
         est.update(coin=destino, desde=agora(), ultima_troca=agora(), verificar_share_ate=agora() + TEMPO_SHARE, bak=ts, de=origem)
         jsave(EST, est)
-        notifica("🔀 CPU: troquei %s → %s (%s). Se não vier share aceito em 25 min, volto." % (COINS[origem]["nome"] if origem in COINS else origem, COINS[destino]["nome"], motivo))
+        notifica("🔀 CPU: troquei %s → %s (%s). Se não vier share aceito em 25 min, volto.%s" % (COINS[origem]["nome"] if origem in COINS else origem, COINS[destino]["nome"], motivo, gtxt))
         return True
     # volta
     log("troca falhou, voltando para %s" % origem)
@@ -223,7 +262,8 @@ def main():
     melhor = escolhe(atual, sc, livres, cfg)
     if melhor == atual: return 0
     log("candidata: %s" % melhor)
-    if agora() - est.get("ultima_troca", 0) < cfg["min_troca_s"]: log("margem ok mas faz menos de 1 h da ultima troca"); return 0
+    minimo = cfg.get("min_troca_gpu_s", 10800) if gpu_hs() is not None else cfg["min_troca_s"]
+    if agora() - est.get("ultima_troca", 0) < minimo: log("margem ok mas ainda dentro do intervalo minimo entre trocas"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
     ganho = sc[melhor] / sc[atual] - 1
     troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho > 0 else "diferença pequena, prefiro a de prioridade maior", est)
@@ -248,7 +288,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v4"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v5"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
