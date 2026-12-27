@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+# Gera e ASSINA manifest.json (SHA-256 de cada arquivo + ed25519). Uso: build_manifest.py N (N sempre maior que o anterior).
+import hashlib, json, sys, time
+def h(p): return hashlib.sha256(open("files/" + p, "rb").read()).hexdigest()
+H = "/home/user/"
+UPD = {"src": "files/rigs_update.py", "dst": H + "rigs_update.py"}
+BK = {"src": "files/backup_config.py", "dst": H + "backup_config.py"}
+roles = {
+  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
+  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
+  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD, BK],
+}
+for r in roles.values():
+    for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])
+import subprocess
+seq = int(sys.argv[1]); v = "v%d" % seq
+json.dump({"versao": v, "seq": seq, "roles": roles}, open("manifest.json", "w"), indent=1)
+subprocess.check_call(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", "/home/claude/.signing/priv.pem", "-in", "manifest.json", "-out", "manifest.sig"])
+print("manifest", v, "assinado")
