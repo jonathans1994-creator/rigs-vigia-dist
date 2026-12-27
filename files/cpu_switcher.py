@@ -18,8 +18,8 @@ TEMPO_SHARE = int(P("SW_TEMPO_SHARE", "1500"))  # 25 min: sem share aceito -> vo
 
 # moedas que o xmrig-new faz (mesmo minerador, so troca o pool)
 COINS = {
-    "xmr": {"id": "101-xmr-randomx",    "url": "xmr-br.kryptex.network:7029", "urls": ["xmr-br.kryptex.network:7029", "xmr.kryptex.network:7029"], "nome": "Monero (XMR)", "taxa": 0.01},
-    "xtm": {"id": "448-xtm-tarirandomx", "url": "xtm-rx.kryptex.network:7038", "urls": ["xtm-rx.kryptex.network:7038"], "nome": "Tari (XTM)",   "taxa": 0.01},
+    "xmr": {"id": "101-xmr-randomx",    "url": "xmr-br.kryptex.network:7029", "urls": ["xmr-br.kryptex.network:7029", "xmr.kryptex.network:7029"], "nome": "Monero (XMR)", "taxa": 0.01, "prio": 1},
+    "xtm": {"id": "448-xtm-tarirandomx", "url": "xtm-rx.kryptex.network:7038", "urls": ["xtm-rx.kryptex.network:7038"], "nome": "Tari (XTM)",   "taxa": 0.01, "prio": 1},
 }
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
           "hs": {}, "casa": "xmr"}
@@ -164,6 +164,27 @@ def verifica_share(est, cfg):
         troca(cur, de, "sem share aceito", est)
     return True
 
+def escolhe(atual, sc, livres, cfg):
+    """Prioridade (pedido do dono): XMR e Tari primeiro, Xelis por ultimo.
+    - entre XMR e Tari: so troca se a outra rende margem% a mais que a atual
+    - de XMR/Tari para Xelis: Xelis precisa render margem% a mais que a MELHOR de XMR/Tari
+    - saindo do Xelis: volta para XMR/Tari se a melhor delas render pelo menos (1-saida)% do Xelis (diferenca pequena ja basta)"""
+    m = cfg["margem"]; saida = cfg.get("saida_xelis", 0.10)
+    prio = lambda c: COINS[c]["prio"] if c in COINS else 9
+    p1 = {c: v for c, v in livres.items() if prio(c) == 1}
+    p2 = {c: v for c, v in livres.items() if prio(c) > 1}
+    mb = max(p1, key=p1.get) if p1 else None
+    if prio(atual) > 1:                      # esta no Xelis (ou similar)
+        if mb and p1[mb] >= sc[atual] * (1 - saida): return mb
+        return atual
+    # esta em XMR/Tari
+    if mb and mb != atual and p1[mb] >= sc[atual] * (1 + m): return mb
+    if p2:
+        xb = max(p2, key=p2.get)
+        base = max(sc[atual], p1[mb]) if mb else sc[atual]
+        if p2[xb] >= base * (1 + m): return xb
+    return atual
+
 def main():
     cfg = jload(CFG, PADRAO)
     for k, v in PADRAO.items(): cfg.setdefault(k, v)
@@ -193,15 +214,15 @@ def main():
             log("dados de %s indisponiveis (%s)" % (c, type(e).__name__))
     if atual not in sc: log("sem dado da moeda atual; nao troco"); return 0
     livres = {c: v for c, v in sc.items() if ruins.get(c, 0) < agora()}
-    melhor = max(livres, key=livres.get) if livres else atual
-    log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s melhor=%s" % (atual, melhor))
+    log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s" % atual)
     est["ultimo_score"] = {c: v for c, v in sc.items()}; jsave(EST, est)
+    melhor = escolhe(atual, sc, livres, cfg)
     if melhor == atual: return 0
-    if livres[melhor] < sc[atual] * (1 + cfg["margem"]): return 0
+    log("candidata: %s" % melhor)
     if agora() - est.get("ultima_troca", 0) < cfg["min_troca_s"]: log("margem ok mas faz menos de 1 h da ultima troca"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
-    ganho = livres[melhor] / sc[atual] - 1
-    troca(atual, melhor, "rende ~%d%% a mais" % round(ganho * 100), est)
+    ganho = sc[melhor] / sc[atual] - 1
+    troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho > 0 else "diferença pequena, prefiro a de prioridade maior", est)
     return 0
 
 def trava():
@@ -223,7 +244,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v2"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v3"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
