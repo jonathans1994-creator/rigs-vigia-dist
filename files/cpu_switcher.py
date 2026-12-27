@@ -62,8 +62,12 @@ def coin_atual():
     m = re.search(r'^XMRIG_NEW_URL="([^"]*)"', t, re.M)
     if not m: return None
     primeira = m.group(1).strip().splitlines()[0] if m.group(1).strip() else ""
+    p = primeira.strip()
     for k, v in COINS.items():
-        if v["url"] == primeira.strip(): return k
+        if v["url"] == p: return k
+    # outras regioes do mesmo pool Kryptex (ex.: xmr.kryptex.network:7029, xmr-us...:7029)
+    if re.fullmatch(r"xmr[a-z-]*\.kryptex\.network:7029", p): return "xmr"
+    if re.fullmatch(r"xtm-rx[a-z-]*\.kryptex\.network:7038", p): return "xtm"
     return "outro"
 
 def hs_atual():
@@ -244,7 +248,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v3"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v4"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)

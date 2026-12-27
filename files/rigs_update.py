@@ -15,7 +15,8 @@ MAX_BYTES = 400000
 PUB = "/home/user/rigs_pub.pem"      # chave publica fixada na rig (NAO vem do GitHub, nao e atualizada por ele)
 # Lista fixa do que um pacote pode mexer: mesmo que o manifesto (assinado) peca outra coisa, a rig recusa.
 PERMITIDO = {"/home/user/vigia_cpu.py": "vigia-cpu", "/home/user/vigia_extra.py": "vigia-extra",
-             "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None}
+             "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None,
+             "/home/user/cpu_switcher.py": None}
 SERVICOS = {"vigia-cpu", "vigia-extra"}
 
 def log(m):
@@ -165,5 +166,20 @@ def main(argv):
     aviso("🔄 Vigia atualizado (%s): %s. Minerador não foi tocado." % (man.get("versao"), ", ".join(os.path.basename(a["dst"]) for a, _ in novos)))
     return 0
 
+def lanca_trocador():
+    """rigs de CPU: dispara o trocador de moeda (separado, com trava propria). Nunca derruba o atualizador."""
+    try:
+        if open(ROLE_F).read().strip() != "cpu":
+            return
+        p = "/home/user/cpu_switcher.py"
+        if os.path.exists(p):
+            subprocess.Popen([sys.executable, p], cwd="/home/user", stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception as e:
+        log("trocador nao iniciou: %s" % type(e).__name__)
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    rc = main(sys.argv[1:])
+    if len(sys.argv) == 1:
+        lanca_trocador()
+    sys.exit(rc)
