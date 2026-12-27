@@ -18,8 +18,8 @@ TEMPO_SHARE = int(P("SW_TEMPO_SHARE", "1500"))  # 25 min: sem share aceito -> vo
 
 # moedas que o xmrig-new faz (mesmo minerador, so troca o pool)
 COINS = {
-    "xmr": {"id": "101-xmr-randomx",    "url": "xmr-br.kryptex.network:7029", "nome": "Monero (XMR)", "taxa": 0.01},
-    "xtm": {"id": "448-xtm-tarirandomx", "url": "xtm-rx.kryptex.network:7038", "nome": "Tari (XTM)",   "taxa": 0.01},
+    "xmr": {"id": "101-xmr-randomx",    "url": "xmr-br.kryptex.network:7029", "urls": ["xmr-br.kryptex.network:7029", "xmr.kryptex.network:7029"], "nome": "Monero (XMR)", "taxa": 0.01},
+    "xtm": {"id": "448-xtm-tarirandomx", "url": "xtm-rx.kryptex.network:7038", "urls": ["xtm-rx.kryptex.network:7038"], "nome": "Tari (XTM)",   "taxa": 0.01},
 }
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
           "hs": {}, "casa": "xmr"}
@@ -59,10 +59,11 @@ def btc_dia(hs, d, taxa):
 def coin_atual():
     try: t = open(WALLET).read()
     except Exception: return None
-    m = re.search(r'^XMRIG_NEW_URL="?([^"\n]+)', t, re.M)
+    m = re.search(r'^XMRIG_NEW_URL="([^"]*)"', t, re.M)
     if not m: return None
+    primeira = m.group(1).strip().splitlines()[0] if m.group(1).strip() else ""
     for k, v in COINS.items():
-        if v["url"] in m.group(1): return k
+        if v["url"] == primeira.strip(): return k
     return "outro"
 
 def hs_atual():
@@ -78,7 +79,7 @@ def hs_atual():
 def mexe_wallet(novo):
     t = open(WALLET).read()
     n = t
-    n, c1 = re.subn(r'^(XMRIG_NEW_URL=)"?[^"\n]*"?', r'\1"%s"' % COINS[novo]["url"], n, flags=re.M)
+    n, c1 = re.subn(r'^(XMRIG_NEW_URL=)"[^"]*"', lambda m: m.group(1) + '"' + "\n".join(COINS[novo]["urls"]) + '"', n, count=1, flags=re.M)
     n, c2 = re.subn(r'("xmrig-new":\{"coin":")[A-Z]+(")', r"\g<1>%s\2" % novo.upper(), n)
     if c1 != 1: raise RuntimeError("linha do pool nao encontrada")
     ts = time.strftime("%Y%m%d_%H%M%S")
@@ -90,6 +91,10 @@ def mexe_wallet(novo):
     tmp = WALLET + ".sw_tmp"
     with open(tmp, "w") as f: f.write(n)
     os.chmod(tmp, os.stat(WALLET).st_mode & 0o777)
+    # o Hive faz "source" nesse arquivo: se tiver erro de sintaxe, a rig para. Valida antes de trocar.
+    if subprocess.run(["bash", "-n", tmp], stdin=subprocess.DEVNULL, capture_output=True).returncode != 0:
+        os.remove(tmp); raise RuntimeError("wallet.conf novo com erro de sintaxe; nao apliquei")
+    if n.count('"') % 2 or n.count("'") % 2: os.remove(tmp); raise RuntimeError("aspas desbalanceadas")
     os.replace(tmp, WALLET)
     return ts
 
@@ -117,7 +122,10 @@ def confirma():
 
 def troca(origem, destino, motivo, est):
     log("TROCA %s -> %s (%s)" % (origem, destino, motivo))
-    ts = mexe_wallet(destino)
+    try: ts = mexe_wallet(destino)
+    except Exception as e:
+        log("nao troquei: %s" % e); notifica("⚠️ CPU: não consegui preparar a troca para %s (%s). Nada foi mudado." % (COINS[destino]["nome"], e))
+        est.setdefault("ruins", {})[destino] = agora() + 6 * 3600; est["ultima_troca"] = agora(); jsave(EST, est); return False
     rc = reinicia()
     ok = rc == 0 and confirma()
     if ok:
@@ -127,8 +135,9 @@ def troca(origem, destino, motivo, est):
         return True
     # volta
     log("troca falhou, voltando para %s" % origem)
-    if origem in COINS:
-        mexe_wallet(origem); reinicia(); confirma()
+    bakf = WALLET + ".sw_bak_" + ts
+    if os.path.exists(bakf):
+        shutil.copy2(bakf, WALLET); reinicia(); confirma()
     ruins = est.setdefault("ruins", {}); ruins[destino] = agora() + 6 * 3600
     est["ultima_troca"] = agora(); jsave(EST, est)
     notifica("⚠️ CPU: tentei trocar para %s, não subiu direito; voltei para %s. Não tento de novo por 6 h." % (COINS[destino]["nome"], COINS[origem]["nome"] if origem in COINS else origem))
@@ -214,7 +223,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v1"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v2"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
