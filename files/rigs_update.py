@@ -169,7 +169,7 @@ def main(argv):
 def lanca_trocador():
     """rigs de CPU: dispara o trocador de moeda (separado, com trava propria). Nunca derruba o atualizador."""
     try:
-        if open(ROLE_F).read().strip() != "cpu":
+        if open(ROLE_F).read().strip() not in ("cpu", "bancada"):
             return
         p = "/home/user/cpu_switcher.py"
         if os.path.exists(p):

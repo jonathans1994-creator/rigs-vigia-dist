@@ -11,7 +11,8 @@ roles = {
   "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD],
 }
 if "--com-trocador" in sys.argv:
-    roles["cpu"].append({"src": "files/cpu_switcher.py", "dst": H + "cpu_switcher.py"})
+    for rr in ("cpu", "bancada"):
+        roles[rr].append({"src": "files/cpu_switcher.py", "dst": H + "cpu_switcher.py"})
 sys.argv = [a for a in sys.argv if not a.startswith("--")]
 for r in roles.values():
     for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])
