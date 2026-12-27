@@ -232,7 +232,7 @@ def main():
     cfg = jload(CFG, PADRAO)
     for k, v in PADRAO.items(): cfg.setdefault(k, v)
     est = jload(EST, {})
-    if not cfg["ativo"]: return 0
+    if cfg.get("desligado"): return 0     # para desligar numa rig: "desligado": true em cpu_sw.json
     if os.path.exists(BENCH): log("teste em andamento, nada a fazer"); return 0
     atual = coin_atual()
     if atual is None: log("wallet.conf ilegivel"); return 1
@@ -288,7 +288,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v5"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v6"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
