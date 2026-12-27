@@ -158,7 +158,7 @@ def _grava(path, novo_txt):
 
 def mexe_wallet(novo):
     t = open(WALLET).read(); n = t
-    pra_srb = bool(COINS[novo].get("srb")); de_srb = _rig_var("MINER") == "srbminer"
+    pra_srb = bool(COINS[novo].get("srb")); de_srb = _rig_var("MINER") == "srbminer" and bool(re.search(r'^SRBMINER_ALGO="?xelishashv3', t, re.M))   # so desfaz o que ESTE trocador fez (Xelis); o SRBMiner da GPU na Bancada nao e tocado
     rig_novo = None
     if pra_srb:
         user, worker = _conta()
@@ -352,7 +352,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v10"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v11"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
