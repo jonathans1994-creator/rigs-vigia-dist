@@ -21,7 +21,11 @@ TEMPO_SHARE = int(P("SW_TEMPO_SHARE", "1500"))  # 25 min: sem share aceito -> vo
 COINS = {
     "xmr": {"id": "101-xmr-randomx",    "url": "xmr-br.kryptex.network:7029", "urls": ["xmr-br.kryptex.network:7029", "xmr.kryptex.network:7029"], "nome": "Monero (XMR)", "taxa": 0.01, "prio": 1},
     "xtm": {"id": "448-xtm-tarirandomx", "url": "xtm-rx.kryptex.network:7038", "urls": ["xtm-rx.kryptex.network:7038"], "nome": "Tari (XTM)",   "taxa": 0.01, "prio": 1},
+    # Xelis: outro minerador (SRBMiner, so CPU). Muda MINER no rig.conf e o bloco SRBMINER_* no wallet.conf.
+    "xel": {"id": "459-xel-xelishashv3", "url": "xel-br.kryptex.network:7019", "urls": ["xel-br.kryptex.network:7019"], "nome": "Xelis (XEL)", "taxa": 0.015, "prio": 2,
+            "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
+RIG = P("RIG_CONF", "/hive-config/rig.conf")
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
           "hs": {}, "casa": "xmr"}
 
@@ -57,9 +61,22 @@ def btc_dia(hs, d, taxa):
     if bt <= 0 or nh <= 0: raise ValueError("dados ruins")
     return hs * 86400.0 / bt * rew / nh * rate * (1 - taxa)
 
+def _rig_var(nome):
+    try: t = open(RIG).read()
+    except Exception: return None
+    m = re.search(r'^%s=(.*)$' % nome, t, re.M)
+    return m.group(1).strip().strip('"\'') if m else ""
+
+def xel_possivel():
+    """Xelis so em rig so de CPU com xmrig-new como unico minerador (na Bancada o SRBMiner ja e da GPU)"""
+    return _rig_var("MINER") == "xmrig-new" and not _rig_var("MINER2")
+
 def coin_atual():
     try: t = open(WALLET).read()
     except Exception: return None
+    if _rig_var("MINER") == "srbminer" and not _rig_var("MINER2"):
+        ma = re.search(r'^SRBMINER_ALGO="?([A-Za-z0-9_]*)"?', t, re.M)
+        if ma and ma.group(1) == "xelishashv3": return "xel"
     m = re.search(r'^XMRIG_NEW_URL="([^"]*)"', t, re.M)
     if not m: return None
     primeira = m.group(1).strip().splitlines()[0] if m.group(1).strip() else ""
@@ -113,27 +130,69 @@ def espera_gpu(antes):
         time.sleep(ESPERA)
     return melhor
 
-def mexe_wallet(novo):
+def _conta():
+    """usuario (conta Kryptex) e worker, lidos do template do xmrig-new sem imprimir nada"""
     t = open(WALLET).read()
-    n = t
-    n, c1 = re.subn(r'^(XMRIG_NEW_URL=)"[^"]*"', lambda m: m.group(1) + '"' + "\n".join(COINS[novo]["urls"]) + '"', n, count=1, flags=re.M)
-    n, c2 = re.subn(r'("xmrig-new":\{"coin":")[A-Z]+(")', r"\g<1>%s\2" % novo.upper(), n)
-    if c1 != 1: raise RuntimeError("linha do pool nao encontrada")
-    ts = time.strftime("%Y%m%d_%H%M%S")
-    shutil.copy2(WALLET, WALLET + ".sw_bak_" + ts)
-    baks = sorted(x for x in os.listdir(os.path.dirname(WALLET) or ".") if x.startswith(os.path.basename(WALLET) + ".sw_bak_"))
-    for old in baks[:-5]:
-        try: os.remove(os.path.join(os.path.dirname(WALLET), old))
+    m = re.search(r'^XMRIG_NEW_TEMPLATE="([^"]*)"', t, re.M)
+    if not m or not m.group(1).strip(): raise RuntimeError("template da conta nao encontrado")
+    user = m.group(1).split(".")[0]
+    import socket
+    return user, socket.gethostname()
+
+def _backups(path, ts, manter=5):
+    shutil.copy2(path, path + ".sw_bak_" + ts)
+    d = os.path.dirname(path) or "."; b = os.path.basename(path) + ".sw_bak_"
+    for old in sorted(x for x in os.listdir(d) if x.startswith(b))[:-manter]:
+        try: os.remove(os.path.join(d, old))
         except Exception: pass
-    tmp = WALLET + ".sw_tmp"
-    with open(tmp, "w") as f: f.write(n)
-    os.chmod(tmp, os.stat(WALLET).st_mode & 0o777)
-    # o Hive faz "source" nesse arquivo: se tiver erro de sintaxe, a rig para. Valida antes de trocar.
+
+def _grava(path, novo_txt):
+    tmp = path + ".sw_tmp"
+    with open(tmp, "w") as f: f.write(novo_txt)
+    os.chmod(tmp, os.stat(path).st_mode & 0o777)
+    # o Hive faz "source" nesses arquivos: se tiver erro de sintaxe, a rig para. Valida antes de trocar.
     if subprocess.run(["bash", "-n", tmp], stdin=subprocess.DEVNULL, capture_output=True).returncode != 0:
-        os.remove(tmp); raise RuntimeError("wallet.conf novo com erro de sintaxe; nao apliquei")
-    if n.count('"') % 2 or n.count("'") % 2: os.remove(tmp); raise RuntimeError("aspas desbalanceadas")
-    os.replace(tmp, WALLET)
+        os.remove(tmp); raise RuntimeError("arquivo novo com erro de sintaxe; nao apliquei")
+    if novo_txt.count('"') % 2 or novo_txt.count("'") % 2: os.remove(tmp); raise RuntimeError("aspas desbalanceadas")
+    return tmp
+
+def mexe_wallet(novo):
+    t = open(WALLET).read(); n = t
+    pra_srb = bool(COINS[novo].get("srb")); de_srb = _rig_var("MINER") == "srbminer"
+    rig_novo = None
+    if pra_srb:
+        user, worker = _conta()
+        n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+        if n and not n.endswith("\n"): n += "\n"
+        n += ('SRBMINER_ALGO="xelishashv3"\nSRBMINER_TEMPLATE="%s"\nSRBMINER_WORKER="%s"\nSRBMINER_URL="%s"\n'
+              'SRBMINER_PASS="x"\nSRBMINER_TLS=""\nSRBMINER_USER_CONFIG="--disable-gpu"\n') % (user, worker, "\n".join(COINS[novo]["urls"]))
+        c1 = 1
+        r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER=.*$', 'MINER=srbminer', r, count=1, flags=re.M)
+        if k != 1: raise RuntimeError("linha MINER do rig.conf nao encontrada")
+    else:
+        n, c1 = re.subn(r'^(XMRIG_NEW_URL=)"[^"]*"', lambda m: m.group(1) + '"' + "\n".join(COINS[novo]["urls"]) + '"', n, count=1, flags=re.M)
+        n, c2 = re.subn(r'("xmrig-new":\{"coin":")[A-Z]+(")', r"\g<1>%s\2" % novo.upper(), n)
+        if c1 != 1: raise RuntimeError("linha do pool nao encontrada")
+        if de_srb:
+            n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+            r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER=.*$', 'MINER=xmrig-new', r, count=1, flags=re.M)
+            if k != 1: raise RuntimeError("linha MINER do rig.conf nao encontrada")
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    tw = _grava(WALLET, n)
+    tr = None
+    try:
+        if rig_novo is not None: tr = _grava(RIG, rig_novo)
+    except Exception:
+        os.remove(tw); raise
+    _backups(WALLET, ts)
+    if tr: _backups(RIG, ts, 3); os.replace(tr, RIG)
+    os.replace(tw, WALLET)
     return ts
+
+def restaura(ts):
+    for p in (WALLET, RIG):
+        b = p + ".sw_bak_" + ts
+        if os.path.exists(b): shutil.copy2(b, p)
 
 T_REST = 0
 def reinicia():
@@ -163,7 +222,7 @@ def troca(origem, destino, motivo, est):
     try: ts = mexe_wallet(destino)
     except Exception as e:
         log("nao troquei: %s" % e); notifica("⚠️ CPU: não consegui preparar a troca para %s (%s). Nada foi mudado." % (COINS[destino]["nome"], e))
-        est.setdefault("ruins", {})[destino] = agora() + 6 * 3600; est["ultima_troca"] = agora(); jsave(EST, est); return False
+        est.setdefault("ruins", {})[destino] = agora() + COINS[destino].get("ruim_h", 6) * 3600; est["ultima_troca"] = agora(); jsave(EST, est); return False
     rc = reinicia()
     ok = rc == 0 and confirma()
     if ok:
@@ -172,16 +231,14 @@ def troca(origem, destino, motivo, est):
             r = espera_gpu(gpu_antes)
             gtxt = " GPU: %s." % ("voltou a %d%% do que fazia" % round(r * 100) if r and r >= 0.7 else "ainda NÃO voltou ao normal (%d%%), confira" % round((r or 0) * 100))
             log("gpu apos troca: %s" % gtxt)
-        est.update(coin=destino, desde=agora(), ultima_troca=agora(), verificar_share_ate=agora() + TEMPO_SHARE, bak=ts, de=origem)
+        est.update(coin=destino, desde=agora(), ultima_troca=agora(), verificar_share_ate=agora() + COINS[destino].get("tempo_share", TEMPO_SHARE), bak=ts, de=origem)
         jsave(EST, est)
-        notifica("🔀 CPU: troquei %s → %s (%s). Se não vier share aceito em 25 min, volto.%s" % (COINS[origem]["nome"] if origem in COINS else origem, COINS[destino]["nome"], motivo, gtxt))
+        notifica("🔀 CPU: troquei %s → %s (%s). Se não vier share aceito em %d min, volto.%s" % (COINS[origem]["nome"] if origem in COINS else origem, COINS[destino]["nome"], motivo, COINS[destino].get("tempo_share", TEMPO_SHARE) // 60, gtxt))
         return True
     # volta
     log("troca falhou, voltando para %s" % origem)
-    bakf = WALLET + ".sw_bak_" + ts
-    if os.path.exists(bakf):
-        shutil.copy2(bakf, WALLET); reinicia(); confirma()
-    ruins = est.setdefault("ruins", {}); ruins[destino] = agora() + 6 * 3600
+    restaura(ts); reinicia(); confirma()
+    ruins = est.setdefault("ruins", {}); ruins[destino] = agora() + COINS[destino].get("ruim_h", 6) * 3600
     est["ultima_troca"] = agora(); jsave(EST, est)
     notifica("⚠️ CPU: tentei trocar para %s, não subiu direito; voltei para %s. Não tento de novo por 6 h." % (COINS[destino]["nome"], COINS[origem]["nome"] if origem in COINS else origem))
     return False
@@ -201,7 +258,7 @@ def verifica_share(est, cfg):
     de = est.get("de") or cfg.get("casa", "xmr"); cur = est.get("coin")
     log("sem share aceito apos troca para %s; voltando para %s" % (cur, de))
     est.pop("verificar_share_ate", None)
-    est.setdefault("ruins", {})[cur] = agora() + 6 * 3600
+    est.setdefault("ruins", {})[cur] = agora() + COINS.get(cur, {}).get("ruim_h", 6) * 3600
     jsave(EST, est)
     if de in COINS:
         troca(cur, de, "sem share aceito", est)
@@ -243,16 +300,19 @@ def main():
     # aprende hashrate da moeda atual quando estavel (>=15 min)
     if h > 0 and up >= 900:
         hs = cfg.setdefault("hs", {}); hs[atual] = round(0.8 * hs.get(atual, h) + 0.2 * h, 1); jsave(CFG, cfg)
-    # RandomX: mesmo hashrate para XMR e Tari
+    # hashrate RandomX de referencia (XMR e Tari rendem o mesmo); Xelis e estimado por proporcao ate ser medido
     base = cfg["hs"].get(atual) or h
     if not base: log("sem hashrate conhecido"); return 0
+    rx = base / COINS[atual].get("ratio", 1.0) if atual in COINS else base
+    hs_de = lambda c: cfg["hs"].get(c) or rx * COINS[c].get("ratio", 1.0)
     dados = {}; sc = {}
     ruins = est.get("ruins", {})
     for c in cfg["moedas"]:
         if c not in COINS: continue
+        if COINS[c].get("srb") and c != atual and not xel_possivel(): continue
         try:
             dados[c] = wtm(COINS[c]["id"])
-            sc[c] = btc_dia(cfg["hs"].get(c, base), dados[c], COINS[c]["taxa"])
+            sc[c] = btc_dia(hs_de(c), dados[c], COINS[c]["taxa"])
         except Exception as e:
             log("dados de %s indisponiveis (%s)" % (c, type(e).__name__))
     if atual not in sc: log("sem dado da moeda atual; nao troco"); return 0
@@ -280,6 +340,7 @@ def forcar(c):
     cfg = jload(CFG, PADRAO); est = jload(EST, {})
     a = coin_atual()
     if c not in COINS or a not in COINS: print("moeda/estado invalido"); return 1
+    if COINS[c].get("srb") and not xel_possivel(): print("esta rig nao faz Xelis (minerador ja usado ou nao e xmrig-new)"); return 1
     if a == c: print("ja esta em", c); return 0
     ok = troca(a, c, "teste manual", est)
     print("ok" if ok else "falhou e voltou"); return 0 if ok else 2
@@ -288,7 +349,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v6"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v8"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
