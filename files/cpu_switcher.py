@@ -307,7 +307,10 @@ def main():
     hs_de = lambda c: cfg["hs"].get(c) or rx * COINS[c].get("ratio", 1.0)
     dados = {}; sc = {}
     ruins = est.get("ruins", {})
-    for c in list(cfg["moedas"]) + ([atual] if atual not in cfg["moedas"] else []):   # a moeda atual sempre entra, senao nao sai dela
+    moedas = list(cfg["moedas"])
+    if "xel" not in moedas and not cfg.get("sem_xelis"): moedas.append("xel")   # Xelis entra em todas as rigs (so onde for possivel); "sem_xelis": true desliga
+    if atual not in moedas: moedas.append(atual)                                 # a moeda atual sempre entra, senao nao sai dela
+    for c in moedas:   # a moeda atual sempre entra, senao nao sai dela
         if c not in COINS: continue
         if COINS[c].get("srb") and c != atual and not xel_possivel(): continue
         try:
@@ -349,7 +352,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v9"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v10"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
