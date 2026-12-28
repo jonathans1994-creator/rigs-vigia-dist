@@ -7,10 +7,13 @@ DG = {"src": "files/rig_diag.py", "dst": H + "rig_diag.py"}
 UPD = {"src": "files/rigs_update.py", "dst": H + "rigs_update.py"}
 BK = {"src": "files/backup_config.py", "dst": H + "backup_config.py"}
 DGL = [DG] if "--com-diag" in sys.argv else []
+VV = {"src": "files/vigia_versoes.py", "dst": H + "vigia_versoes.py"}
+FG = {"src": "files/feed_gate.py", "dst": H + "feed_gate.py"}
+VVL = [VV, FG] if "--com-vigia" in sys.argv else []
 roles = {
-  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL,
-  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL,
-  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD] + DGL,
+  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
+  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
+  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD] + DGL + VVL,
 }
 if "--com-trocador" in sys.argv:
     for rr in ("cpu", "bancada"):

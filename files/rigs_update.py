@@ -16,7 +16,8 @@ PUB = "/home/user/rigs_pub.pem"      # chave publica fixada na rig (NAO vem do G
 # Lista fixa do que um pacote pode mexer: mesmo que o manifesto (assinado) peca outra coisa, a rig recusa.
 PERMITIDO = {"/home/user/vigia_cpu.py": "vigia-cpu", "/home/user/vigia_extra.py": "vigia-extra",
              "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None,
-             "/home/user/cpu_switcher.py": None, "/home/user/rig_diag.py": None}
+             "/home/user/cpu_switcher.py": None, "/home/user/rig_diag.py": None,
+             "/home/user/vigia_versoes.py": None, "/home/user/feed_gate.py": None}
 SERVICOS = {"vigia-cpu", "vigia-extra"}
 
 def log(m):

@@ -68,7 +68,17 @@ def _rig_var(nome):
     return m.group(1).strip().strip('"\'') if m else ""
 
 CUSTOM_DIR = P("SW_CUSTOM_DIR", "/hive/miners/custom/srbminer_custom")
-CUSTOM_URL = "https://github.com/doktor83/SRBMiner-Multi/releases/download/4.0.0/srbminer_custom-4.0.0.tar.gz"
+CUSTOM_URL_FIXA = "https://github.com/doktor83/SRBMiner-Multi/releases/download/4.0.0/srbminer_custom-4.0.0.tar.gz"
+CUSTOM_URL_ARQ = P("SW_CUSTOM_URL_ARQ", "/hive/miners/custom/downloads/srbminer_custom.url")
+
+def custom_url():
+    """Link do pacote custom: o que o atualizador (vigia_versoes) instalou por ultimo; se nao der, o fixo."""
+    try:
+        u = open(CUSTOM_URL_ARQ).read().strip()
+        if re.fullmatch(r"https://github\.com/doktor83/SRBMiner-Multi/releases/download/[0-9][^/\s]*/srbminer_custom-[0-9][0-9.]*\.tar\.gz", u):
+            return u
+    except Exception: pass
+    return CUSTOM_URL_FIXA
 
 def bancada_xel():
     """Bancada: SRBMiner (GPU) e MINER, a CPU e o MINER2 (xmrig-new, ou o SRBMiner custom quando em Xelis). Precisa do pacote custom instalado."""
@@ -181,7 +191,7 @@ def mexe_wallet(novo):
         if n and not n.endswith("\n"): n += "\n"
         thr = max(1, (os.cpu_count() or 8) - 4)
         n += ('CUSTOM_MINER="srbminer_custom"\nCUSTOM_INSTALL_URL="%s"\nCUSTOM_USER_CONFIG="--algorithm xelishashv3 --disable-gpu --cpu-threads %d --pool %s --wallet %s.%s --password x"\n'
-              % (CUSTOM_URL, thr, COINS[novo]["url"], user, worker))
+              % (custom_url(), thr, COINS[novo]["url"], user, worker))
         c1 = 1
         r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=custom', r, count=1, flags=re.M)
         if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
