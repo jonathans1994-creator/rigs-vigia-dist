@@ -5,6 +5,7 @@
 #   pool_krx.py --texto    imprime o relatorio    pool_krx.py --instala   cria o timer (systemd)
 import json, os, statistics, sys, time, urllib.parse, urllib.request
 sys.path.insert(0, "/home/user")
+KX_F = "/home/user/.kryptex_user"; WORKERS = {"RigCasa3070": "rig1", "RigR9Serie30": "rig2", "RigCasaRx580": "rig3"}
 W_F = "/home/user/.krx_wallet"; H_F = "/home/user/central/krx_pool.jsonl"; S_F = "/home/user/krx_pool_estado.json"
 BASE = "https://krx.suprnova.cc/api/pools/keryx/"
 QUEDA = 0.15   # avisa se KRX por MH/s por dia cai mais de 15% abaixo da mediana dos dias anteriores
@@ -61,7 +62,7 @@ def texto(s, local=None):
     L.append("Rendimento: %.1f KRX por MH/s por dia" % rend(s))
     if local:
         for k, v in sorted(local.items()):
-            pv = s["hr24"].get(k)
+            pv = s["hr24"].get(next((w for w, rk in WORKERS.items() if rk == k), k))
             if pv:
                 L.append("Confer\u00eancia %s: rig diz %.2f MH/s, pool v\u00ea %.2f MH/s (%+.0f%%)" % (k, v / 1e6, pv / 1e6, 100 * (pv - v) / v if v else 0))
     if s.get("era"):
@@ -97,6 +98,51 @@ def local_medio():
         return {}
     return {k: o[k] / c[k] for k in o if c.get(k)}
 
+def local_algo(algo, horas=24):
+    """hashrate medio (H/s) que cada rig informou para um algoritmo nas ultimas horas"""
+    o = {}; c = {}
+    try:
+        lim = time.time() - horas * 3600
+        for l in open("/home/user/central/hist.jsonl"):
+            try: r = json.loads(l)
+            except Exception: continue
+            if r.get("t", 0) < lim: continue
+            for k in ("m1", "m2", "m3"):
+                m = r.get(k) or {}
+                if str(m.get("algo", "")).lower() == algo and float(m.get("khs", 0)) > 0:
+                    o[r["rig"]] = o.get(r["rig"], 0) + float(m["khs"]) * 1000; c[r["rig"]] = c.get(r["rig"], 0) + 1
+    except Exception:
+        return {}
+    return {k: o[k] / c[k] for k in o}
+
+def kx_get(coin):
+    import gzip
+    u = open(KX_F).read().strip()
+    r = urllib.request.Request("https://pool.kryptex.com/%s/api/v3/miner/workers/%s" % (coin, u), headers={"Accept-Encoding": "gzip", "User-Agent": "rigs-vigia/1"})
+    b = urllib.request.urlopen(r, timeout=25).read()
+    try: b = gzip.decompress(b)
+    except Exception: pass
+    return json.loads(b).get("results", [])
+
+def kx_texto():
+    L = ["\U0001F4CA Kryptex (pool) x o que as rigs informam \u00b7 24 h"]
+    for coin, algo, nome in (("prl", "pearlhash", "PRL"), ("xmr", "rx/0", "XMR")):
+        try: ws = kx_get(coin)
+        except Exception as e:
+            L.append("%s: sem leitura (%s)" % (nome, type(e).__name__)); continue
+        loc = local_algo(algo)
+        for w in sorted(ws, key=lambda x: x.get("worker", "")):
+            if w.get("status") != "online" and not w.get("avg_hashrate_24h"): continue
+            pv = float(w.get("avg_hashrate_24h") or 0); rk = WORKERS.get(w.get("worker")); lv = loc.get(rk) if rk else None
+            conf = (" \u00b7 rig diz %s (%+.0f%%)" % (_u(lv), 100 * (pv - lv) / lv if lv else 0)) if lv else ""
+            L.append("%s %s: pool v\u00ea %s \u00b7 %d v\u00e1lidos, %d stale, %d inv\u00e1lidos \u00b7 %s%s" % (nome, w.get("worker"), _u(pv), w.get("valid", 0), w.get("stale", 0), w.get("invalid", 0), w.get("status"), conf))
+    return "\n".join(L)
+
+def _u(h):
+    for lim, un in ((1e12, "TH/s"), (1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s")):
+        if h >= lim: return "%.2f %s" % (h / lim, un)
+    return "%.0f H/s" % h
+
 def enviar(t):
     try:
         import notifica; notifica.enviar(t)
@@ -110,6 +156,8 @@ def main(a):
         open(d + "pool-krx.timer", "w").write("[Unit]\nDescription=KRX pool tracker\n[Timer]\nOnCalendar=*:0/30\nPersistent=true\n[Install]\nWantedBy=timers.target\n")
         os.system("systemctl daemon-reload && systemctl enable --now pool-krx.timer"); print("timer ok"); return 0
     s = coletar()
+    if "--kx" in a:
+        print(kx_texto()); return 0
     if "--texto" in a:
         print(texto(s, None)); return 0
     os.makedirs(os.path.dirname(H_F), exist_ok=True)
@@ -131,6 +179,8 @@ def main(a):
     if (lt.tm_hour, lt.tm_min) >= (23, 5) and est.get("dia") != dia:
         est["dia"] = dia
         enviar(texto(s, local_medio()))
+        try: enviar(kx_texto())
+        except Exception: pass
     json.dump(est, open(S_F, "w"))
     return 0
 

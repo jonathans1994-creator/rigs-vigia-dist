@@ -104,6 +104,11 @@ def _hs(khs):
     if k >= 1e3: return ("%.2f MH/s" % (k / 1e3)).replace(".", ",")
     return ("%.2f kH/s" % k).replace(".", ",")
 
+# quais placas fazem cada moeda (rotulo no /tempo)
+GPUS = {"rig1": {"keryxhash": "3\u00d73070", "pearlhash": "3\u00d73070", "rx/0": "CPU"},
+        "rig2": {"keryxhash": "3060 Ti + 3070 Laptop", "pearlhash": "3060 Laptop", "rx/0": "CPU"},
+        "rig3": {"quantus": "RX 580", "rx/0": "CPU"}}
+
 def tempo_texto(ctx, dias=1, agora=None):
     """horas, hashrate medio e shares aceitos por moeda de cada rig (le o historico do bot)"""
     import collections as C
@@ -131,7 +136,7 @@ def tempo_texto(ctx, dias=1, agora=None):
         for a, b in zip(L, L[1:]):
             raw = b["t"] - a["t"]; g = min(raw, 900)
             if raw <= 900: cob += raw
-            for k in ("m1", "m2"):
+            for k in ("m1", "m2", "m3"):
                 m = a.get(k); n = b.get(k)
                 if m and m.get("khs", 0) > 0:
                     al = str(m.get("algo")).lower()
@@ -147,7 +152,8 @@ def tempo_texto(ctx, dias=1, agora=None):
         for k, v in sorted(T.items(), key=lambda kv: -kv[1]):
             if k == "parado":
                 out.append("  \u2022 parado %.1fh" % (v / 3600.0)); continue
-            out.append("  \u2022 %s %.1fh \u00b7 m\u00e9dia %s \u00b7 %d shares" % (NOMES.get(k, k), v / 3600.0, _hs(H[k] / v if v else 0), A[k]))
+            gp = GPUS.get(r, {}).get(k)
+            out.append("  \u2022 %s%s %.1fh \u00b7 m\u00e9dia %s \u00b7 %d shares" % (NOMES.get(k, k), (" (%s)" % gp) if gp else "", v / 3600.0, _hs(H[k] / v if v else 0), A[k]))
     out.append("\nHoras e shares v\u00eam das amostras do bot (~3 min). Lacunas maiores que 15 min n\u00e3o entram.")
     return "\n".join(out)
 
