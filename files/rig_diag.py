@@ -154,9 +154,6 @@ def curto():
     vig = [s for s in ("vigia-cpu", "vigia-extra") if run(["systemctl", "show", "-p", "LoadState", "--value", s]) == "loaded"]
     if any(run(["systemctl", "is-active", s]) != "active" for s in vig):
         graves.append("Vigia parado")
-    xid = run(["sh", "-c", "dmesg 2>/dev/null | grep -c 'NVRM: Xid'"])
-    if xid and xid != "0":
-        avisos.append("Erros Xid da GPU no hist\u00f3rico: %s" % xid)
     temp = ""
     if shutil.which("nvidia-smi"):
         t = [int(x) for x in run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], 20).split() if x.isdigit()]
@@ -164,10 +161,14 @@ def curto():
             temp = "\U0001F321 GPU at\u00e9 %d \u00b0C" % max(t)
             if max(t) >= 85:
                 avisos.append("GPU quente")
-    api = run(["curl", "-s", "-o", "/dev/null", "-m", "8", "-w", "%{http_code}", "http://api.hiveos.farm/"], 12)
-    ag = run(["systemctl", "is-active", "hive"]) or run(["systemctl", "is-active", "hive-agent"])
-    hive = "\U0001F310 Hive: " + ("conectado" if api not in ("", "000") else "sem conex\u00e3o com os servidores (a rig segue minerando)")
-    if api in ("", "000"):
+    try:
+        with open("/var/log/hive-agent.log", "rb") as f:
+            f.seek(0, 2); n = f.tell(); f.seek(max(0, n - 20000))
+            nerr = f.read().decode("utf-8", "replace").count("ERROR SENDING STATS")
+    except Exception:
+        nerr = 0
+    hive = "\U0001F310 Hive: " + ("conectado" if nerr < 3 else "sem conex\u00e3o com os servidores (a rig segue minerando)")
+    if nerr >= 3:
         avisos.append("Hive fora do alcance")
     ic = "\U0001F534" if graves else ("\U0001F7E1" if avisos else "\U0001F7E2")
     tit = "Precisa de aten\u00e7\u00e3o" if graves else ("Aten\u00e7\u00e3o" if avisos else "Tudo certo")
