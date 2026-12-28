@@ -1,6 +1,6 @@
 {
- "versao": "v38",
- "seq": 38,
+ "versao": "v39",
+ "seq": 39,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -39,6 +39,11 @@
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
     "sha256": "49d7bef8764fdd49b3139173d748577680e7b30144eba4c9212e11303fda0d69"
+   },
+   {
+    "src": "files/cpu_switcher.py",
+    "dst": "/home/user/cpu_switcher.py",
+    "sha256": "1a9173c1034746210171880f7a557289e8d230970f14a0684eb1e8c5033c0a64"
    }
   ],
   "bancada": [
@@ -77,6 +82,11 @@
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
     "sha256": "49d7bef8764fdd49b3139173d748577680e7b30144eba4c9212e11303fda0d69"
+   },
+   {
+    "src": "files/cpu_switcher.py",
+    "dst": "/home/user/cpu_switcher.py",
+    "sha256": "1a9173c1034746210171880f7a557289e8d230970f14a0684eb1e8c5033c0a64"
    }
   ],
   "main": [

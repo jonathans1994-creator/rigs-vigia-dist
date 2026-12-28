@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -25,6 +25,8 @@ COINS = {
     "xel": {"id": "459-xel-xelishashv3", "url": "xel-br.kryptex.network:7019", "urls": ["xel-br.kryptex.network:7019"], "nome": "Xelis (XEL)", "taxa": 0.015, "prio": 2,
             "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
+MARGEM_MIN = 0.20          # piso: vale mais que o valor salvo em cpu_sw.json (as rigs ja tem 0.15 gravado)
+MIN_TROCA_MIN = 10800      # piso: 3 h entre trocas de moeda (cada troca custa alguns minutos de hash)
 RIG = P("RIG_CONF", "/hive-config/rig.conf")
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
           "hs": {}, "casa": "xmr"}
@@ -308,7 +310,7 @@ def escolhe(atual, sc, livres, cfg):
     - entre XMR e Tari: so troca se a outra rende margem% a mais que a atual
     - de XMR/Tari para Xelis: Xelis precisa render margem% a mais que a MELHOR de XMR/Tari
     - saindo do Xelis: volta para XMR/Tari se a melhor delas render pelo menos (1-saida)% do Xelis (diferenca pequena ja basta)"""
-    m = cfg["margem"]; saida = cfg.get("saida_xelis", 0.10)
+    m = cfg["margem"]; saida = cfg.get("saida_xelis", 0.0)
     prio = lambda c: COINS[c]["prio"] if c in COINS else 9
     p1 = {c: v for c, v in livres.items() if prio(c) == 1}
     p2 = {c: v for c, v in livres.items() if prio(c) > 1}
@@ -327,6 +329,7 @@ def escolhe(atual, sc, livres, cfg):
 def main():
     cfg = jload(CFG, PADRAO)
     for k, v in PADRAO.items(): cfg.setdefault(k, v)
+    cfg["margem"] = max(cfg["margem"], MARGEM_MIN)
     est = jload(EST, {})
     if cfg.get("desligado"): return 0     # para desligar numa rig: "desligado": true em cpu_sw.json
     if os.path.exists(BENCH): log("teste em andamento, nada a fazer"); return 0
@@ -364,7 +367,7 @@ def main():
     melhor = escolhe(atual, sc, livres, cfg)
     if melhor == atual: return 0
     log("candidata: %s" % melhor)
-    minimo = cfg.get("min_troca_gpu_s", 10800) if gpu_hs() is not None else cfg["min_troca_s"]
+    minimo = cfg.get("min_troca_gpu_s", 10800) if gpu_hs() is not None else max(cfg["min_troca_s"], MIN_TROCA_MIN)
     if agora() - est.get("ultima_troca", 0) < minimo: log("margem ok mas ainda dentro do intervalo minimo entre trocas"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
     ganho = sc[melhor] / sc[atual] - 1
