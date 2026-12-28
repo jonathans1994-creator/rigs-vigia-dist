@@ -97,8 +97,14 @@ def resumo(ctx, titulo, agora=None):
 
 NOMES = {"keryxhash": "KRX", "pearlhash": "PRL", "rx/0": "XMR", "quantus": "QUAN", "xelishashv3": "XEL", "tari": "XTM"}
 
+def _hs(khs):
+    k = float(khs or 0)
+    if k >= 1e6: return ("%.2f GH/s" % (k / 1e6)).replace(".", ",")
+    if k >= 1e3: return ("%.2f MH/s" % (k / 1e3)).replace(".", ",")
+    return ("%.2f kH/s" % k).replace(".", ",")
+
 def tempo_texto(ctx, dias=1, agora=None):
-    """horas por moeda de cada rig (le o historico do bot; so le)"""
+    """horas, hashrate medio e shares aceitos por moeda de cada rig (le o historico do bot)"""
     import collections as C
     agora = agora or time.time()
     tz = ctx.get("tz")
@@ -120,18 +126,28 @@ def tempo_texto(ctx, dias=1, agora=None):
         L = sorted(S.get(r, []), key=lambda x: x["t"])
         if len(L) < 2:
             continue
-        T = C.defaultdict(float)
+        T = C.defaultdict(float); H = C.defaultdict(float); A = C.defaultdict(int); cob = 0.0
         for a, b in zip(L, L[1:]):
-            g = min(b["t"] - a["t"], 900)
+            raw = b["t"] - a["t"]; g = min(raw, 900)
+            if raw <= 900: cob += raw
             for k in ("m1", "m2"):
-                m = a.get(k)
+                m = a.get(k); n = b.get(k)
                 if m and m.get("khs", 0) > 0:
-                    T[str(m.get("algo")).lower()] += g
+                    al = str(m.get("algo")).lower()
+                    T[al] += g; H[al] += g * float(m["khs"])
+                    if n and str(n.get("algo")).lower() == al and raw <= 900:
+                        d = n.get("ac", 0) - m.get("ac", 0)
+                        A[al] += d if d >= 0 else n.get("ac", 0)
             if not (a.get("m1") and a["m1"].get("khs", 0) > 0):
                 T["parado"] += g
+        total = L[-1]["t"] - L[0]["t"]
         ini = dt.datetime.fromtimestamp(L[0]["t"], tz).strftime("%d/%m %H:%M")
-        ls = ", ".join("%s %.1fh" % (NOMES.get(k, k), v / 3600.0) for k, v in sorted(T.items(), key=lambda kv: -kv[1]))
-        out.append("<b>%s</b> (desde %s): %s" % (html.escape(ctx["RIGS"][r][0]), ini, ls))
+        out.append("<b>%s</b> \u2014 desde %s, dados em %d%% do per\u00edodo" % (html.escape(ctx["RIGS"][r][0]), ini, round(100.0 * cob / total) if total else 0))
+        for k, v in sorted(T.items(), key=lambda kv: -kv[1]):
+            if k == "parado":
+                out.append("  \u2022 parado %.1fh" % (v / 3600.0)); continue
+            out.append("  \u2022 %s %.1fh \u00b7 m\u00e9dia %s \u00b7 %d shares" % (NOMES.get(k, k), v / 3600.0, _hs(H[k] / v if v else 0), A[k]))
+    out.append("\nHoras e shares v\u00eam das amostras do bot (~3 min). Lacunas maiores que 15 min n\u00e3o entram.")
     return "\n".join(out)
 
 def tick(ctx, agora=None, tz=None):
