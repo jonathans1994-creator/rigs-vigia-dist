@@ -12,6 +12,8 @@ BAKD = os.environ.get("HM_BAK", "/home/user/hive_mirror_bak")
 AGLOG = os.environ.get("HM_AGLOG", "/var/log/hive-agent.log")
 # ordem de preferencia dos espelhos (o primeiro e o padrao do Hive)
 ESPELHOS = ["http://api.hiveos.farm", "http://paris.hiveos.farm", "http://amster.hiveos.farm", "http://helsinki.hiveos.farm"]
+# enderecos que a rig pode ter hoje (alem dos reservas acima); a rig sai deles para o padrao quando o padrao esta bem
+CONHECIDOS = ESPELHOS + ["http://api2msk.hiveos.farm"]
 INTERVALO = 120          # segundos entre checagens
 FALHAS = 4               # checagens seguidas ruins (~8 min) antes de trocar
 VOLTA_OK = 5             # checagens seguidas boas do padrao (~10 min) antes de voltar
@@ -91,7 +93,7 @@ def aplicar(novo):
     """Troca o valor de HIVE_HOST_URL (com copia) e reinicia o agente. Devolve True se a linha ficou certa."""
     txt = open(CONF).read()
     m = RE_URL.search(txt)
-    if not m or m.group(3).rstrip("/") not in ESPELHOS or novo not in ESPELHOS:
+    if not m or m.group(3).rstrip("/") not in CONHECIDOS or novo not in ESPELHOS:
         return False
     os.makedirs(BAKD, mode=0o700, exist_ok=True)
     cp = os.path.join(BAKD, "rig.conf." + time.strftime("%Y%m%d_%H%M%S"))
@@ -127,7 +129,7 @@ def passo(agora=None):
     e["ult"] = agora
     atual = url_atual()
     rig = os.uname().nodename
-    if atual is None or atual not in ESPELHOS:
+    if atual is None or atual not in CONHECIDOS:
         if not e.get("avisou_chave2"):
             e["avisou_chave2"] = 1
             enviar("\u2139\ufe0f Troca de servidor do Hive: %s Fico parado, sem mexer." % descrever_url())
