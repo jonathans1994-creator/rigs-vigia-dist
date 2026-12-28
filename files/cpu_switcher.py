@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v1 - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -67,13 +67,26 @@ def _rig_var(nome):
     m = re.search(r'^%s=(.*)$' % nome, t, re.M)
     return m.group(1).strip().strip('"\'') if m else ""
 
+CUSTOM_DIR = P("SW_CUSTOM_DIR", "/hive/miners/custom/srbminer_custom")
+CUSTOM_URL = "https://github.com/doktor83/SRBMiner-Multi/releases/download/4.0.0/srbminer_custom-4.0.0.tar.gz"
+
+def bancada_xel():
+    """Bancada: SRBMiner (GPU) e MINER, a CPU e o MINER2 (xmrig-new, ou o SRBMiner custom quando em Xelis). Precisa do pacote custom instalado."""
+    return _rig_var("MINER") == "srbminer" and _rig_var("MINER2") in ("xmrig-new", "custom") and os.path.isdir(CUSTOM_DIR)
+
+def custom_xel_ativo():
+    try: t = open(WALLET).read()
+    except Exception: return False
+    return _rig_var("MINER2") == "custom" and bool(re.search(r'^CUSTOM_USER_CONFIG="[^"]*xelishashv3', t, re.M))
+
 def xel_possivel():
-    """Xelis so em rig so de CPU com xmrig-new como unico minerador (na Bancada o SRBMiner ja e da GPU)"""
-    return _rig_var("MINER") == "xmrig-new" and not _rig_var("MINER2")
+    """Xelis: rig so de CPU com xmrig-new como unico minerador, ou Bancada (SRBMiner custom no lugar do xmrig)"""
+    return (_rig_var("MINER") == "xmrig-new" and not _rig_var("MINER2")) or bancada_xel()
 
 def coin_atual():
     try: t = open(WALLET).read()
     except Exception: return None
+    if custom_xel_ativo(): return "xel"
     if _rig_var("MINER") == "srbminer" and not _rig_var("MINER2"):
         ma = re.search(r'^SRBMINER_ALGO="?([A-Za-z0-9_]*)"?', t, re.M)
         if ma and ma.group(1) == "xelishashv3": return "xel"
@@ -100,7 +113,8 @@ def _tot(ms):
     return tot * {"hs": 1, "khs": 1e3, "mhs": 1e6}.get(un, 1)
 
 def _eh_cpu(ms):
-    return str(ms.get("algo") or "").lower().startswith("rx")
+    al = str(ms.get("algo") or "").lower()
+    return al.startswith("rx") or al == "xelishashv3"
 
 def hs_atual():
     """estatisticas do minerador de CPU (algo rx/*). Em rigs com GPU+CPU o Hive separa em miner_stats e miner_stats2."""
@@ -160,7 +174,18 @@ def mexe_wallet(novo):
     t = open(WALLET).read(); n = t
     pra_srb = bool(COINS[novo].get("srb")); de_srb = _rig_var("MINER") == "srbminer" and bool(re.search(r'^SRBMINER_ALGO="?xelishashv3', t, re.M))   # so desfaz o que ESTE trocador fez (Xelis); o SRBMiner da GPU na Bancada nao e tocado
     rig_novo = None
-    if pra_srb:
+    bx = bancada_xel(); de_custom = custom_xel_ativo()
+    if pra_srb and bx:   # Bancada: Xelis pelo SRBMiner custom no lugar do xmrig (MINER2)
+        user, worker = _conta()
+        n = re.sub(r'^CUSTOM_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+        if n and not n.endswith("\n"): n += "\n"
+        thr = max(1, (os.cpu_count() or 8) - 4)
+        n += ('CUSTOM_MINER="srbminer_custom"\nCUSTOM_INSTALL_URL="%s"\nCUSTOM_USER_CONFIG="--algorithm xelishashv3 --disable-gpu --cpu-threads %d --pool %s --wallet %s.%s --password x"\n'
+              % (CUSTOM_URL, thr, COINS[novo]["url"], user, worker))
+        c1 = 1
+        r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=custom', r, count=1, flags=re.M)
+        if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
+    elif pra_srb:
         user, worker = _conta()
         n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
         if n and not n.endswith("\n"): n += "\n"
@@ -173,6 +198,10 @@ def mexe_wallet(novo):
         n, c1 = re.subn(r'^(XMRIG_NEW_URL=)"[^"]*"', lambda m: m.group(1) + '"' + "\n".join(COINS[novo]["urls"]) + '"', n, count=1, flags=re.M)
         n, c2 = re.subn(r'("xmrig-new":\{"coin":")[A-Z]+(")', r"\g<1>%s\2" % novo.upper(), n)
         if c1 != 1: raise RuntimeError("linha do pool nao encontrada")
+        if de_custom:
+            n = re.sub(r'^CUSTOM_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+            r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=xmrig-new', r, count=1, flags=re.M)
+            if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
         if de_srb:
             n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
             r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER=.*$', 'MINER=xmrig-new', r, count=1, flags=re.M)
