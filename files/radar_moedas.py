@@ -25,6 +25,40 @@ CONHECIDOS = {
 }
 
 
+# Outras fontes (so avisam quando surge um item NOVO; a 1a leitura so memoriza). nome -> (url, regex do item, link base)
+FONTES = {
+    "hashrate.no (moedas)": ("https://hashrate.no/coins", r'href="/coins/([A-Za-z0-9._-]{2,20})"', "https://hashrate.no/coins/"),
+    # julianocaju: adicionar aqui o site e a aba de tutoriais quando o endereco estiver confirmado
+}
+
+
+def pagina(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read(3000000).decode("utf-8", "replace")
+
+
+def novos_das_fontes(estado, teste):
+    """devolve (linhas_de_aviso, novo_estado). Falha de uma fonte nao derruba as outras."""
+    import re
+    avisos, novo = [], dict(estado)
+    for nome, (url, rx, base) in FONTES.items():
+        try:
+            itens = sorted(set(re.findall(rx, pagina(url))))
+        except Exception as e:
+            print("radar: fonte %s falhou (%s)" % (nome, type(e).__name__))
+            continue
+        if len(itens) < 5:   # pagina mudou ou veio incompleta: nao confia
+            print("radar: fonte %s com poucos itens (%d), ignorei" % (nome, len(itens)))
+            continue
+        antes = estado.get(nome)
+        if antes is not None:
+            for it in [i for i in itens if i not in set(antes)][:8]:
+                avisos.append("- %s: %s (%s%s)" % (nome, it, base, it))
+        novo[nome] = sorted(set(antes or []) | set(itens))
+    return avisos, novo
+
+
 def buscar():
     req = urllib.request.Request(API, headers={"Authorization": "Token " + os.environ.get("WTM_TOKEN", ""), "User-Agent": "curl/8.5.0", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -57,9 +91,10 @@ def main(argv):
     if antigo is None:
         print("radar: primeira execucao, memorizei %d moedas" % len(atual))
         if not teste:
-            json.dump({"vistas": atual, "t": int(time.time())}, open(ARQ, "w"))  # (tudo o que existe hoje conta como "ja visto")
+            json.dump({"vistas": atual, "fontes": novos_das_fontes({}, False)[1], "t": int(time.time())}, open(ARQ, "w"))  # (tudo o que existe hoje conta como "ja visto")
         return 0
     vistas = antigo.get("vistas", {})
+    fontes_av, fontes_novo = novos_das_fontes(antigo.get("fontes", {}), teste)
     novas = [c for c in moedas if str(c.get("id")) not in vistas]
     avisar = [c for c in novas if not c.get("testing") and not c.get("lagging")]
     linhas = []
@@ -69,8 +104,8 @@ def main(argv):
         linhas.append("- %s (%s) · algoritmo %s · valor de mercado %s · %s"
                       % (c.get("name") or c.get("tag"), c.get("tag"), algo, fmt_mc(c.get("market_cap")),
                          ("seus mineradores ja rodam: " + suporte) if suporte else "nenhum minerador seu roda esse algoritmo ainda"))
-    if linhas:
-        msg = "\U0001F50E Moeda nova no WhatToMine:\n" + "\n".join(linhas) + "\nSo aviso; nao mexi em nada. Se quiser, comparo o rendimento nas suas placas."
+    if linhas or fontes_av:
+        msg = "\U0001F50E Moeda nova detectada:\n" + "\n".join((["WhatToMine:"] + linhas) if linhas else []) + ("\n" if linhas and fontes_av else "") + "\n".join(fontes_av) + "\nSo aviso; nao mexi em nada. Se quiser, comparo o rendimento nas suas placas."
         print(msg)
         if not teste:
             try:
@@ -83,7 +118,7 @@ def main(argv):
         print("radar: sem moeda nova (%d no total)" % len(atual))
     if not teste:
         vistas.update({k: v for k, v in atual.items() if k not in {str(c.get("id")) for c in moedas if c.get("testing") or c.get("lagging")}})
-        json.dump({"vistas": vistas, "t": int(time.time())}, open(ARQ, "w"))
+        json.dump({"vistas": vistas, "fontes": fontes_novo, "t": int(time.time())}, open(ARQ, "w"))
     return 0
 
 
