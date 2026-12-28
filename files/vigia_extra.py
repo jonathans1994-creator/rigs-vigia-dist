@@ -58,6 +58,7 @@ class Vigia:
 
 # ---- avisos de sistema (so avisam): servico vigia/wifi falhou e erros Xid da GPU Nvidia ----
 _sis = {"t": 0, "xid": None, "av_xid": 0, "av": {}}
+SIS_IGNORAR = ("wpa_supplicant@wlan0.service",)  # falha antiga conhecida (Rig 3, Wi-Fi); nao repetir
 SIS_PADROES = ("vigia-*", "wpa_supplicant*", "rigs-*", "backup-*", "radar-*", "pool-*", "central-*")
 
 def _sh(cmd, t=15):
@@ -76,7 +77,7 @@ def sistema_msgs(agora):
     try:
         pad = " ".join("'%s'" % p for p in SIS_PADROES)
         falhas = [l.split()[0] for l in _sh("systemctl list-units --state=failed --no-legend --plain %s 2>/dev/null" % pad).splitlines() if l.split()]
-        for u in falhas[:6]:
+        for u in [f for f in falhas if f not in SIS_IGNORAR][:6]:
             if agora - _sis["av"].get(u, 0) > 6 * 3600:
                 _sis["av"][u] = agora
                 out.append("\u26a0\ufe0f O servico %s da rig esta com falha (failed). Nao mexi em nada; me chame se quiser que eu investigue." % u)
@@ -98,6 +99,41 @@ def sistema_msgs(agora):
                 out.append("\u26a0\ufe0f Erro Xid da GPU Nvidia no kernel: %d novo(s)%s. Pode ser placa/riser/OC instavel. Nao mexi em nada." % (novos, (" (codigo %s)" % cod.group(1)) if cod else ""))
         else:
             _sis["xid"] = n
+    except Exception:
+        pass
+    return out
+
+
+# ---- auto-religar: minerador parado ha mais de 5 min (sem tela 'miner' e sem teste do atualizador) ----
+_aut = {"desde": None, "ult": 0, "n": 0}
+AUT_ESPERA, AUT_INTERVALO = 300, 1800
+
+def religar_msgs(agora):
+    """Se nao ha nenhum minerador rodando por >5 min e o atualizador nao esta em teste, le o log e roda 'miner start'. Max 1x/30 min, 3x/dia."""
+    out = []
+    try:
+        if float(open("/proc/uptime").read().split()[0]) < 900:
+            return out
+        rod = _sh("screen -ls 2>/dev/null | grep -c -E '[0-9]+\\.(miner|xmrig|custom|srbminer)'", 8).strip()
+        em_teste = _sh("pgrep -f 'vigia_versoes.py|teste_miners.py|rigs_update.py' | head -n1", 8).strip()
+        parado = (rod in ("", "0")) and not em_teste and not os.path.exists("/tmp/miner_stop_manual")
+        if not parado:
+            _aut["desde"] = None
+            return out
+        if _aut["desde"] is None:
+            _aut["desde"] = agora
+            return out
+        if agora - _aut["desde"] < AUT_ESPERA or agora - _aut["ult"] < AUT_INTERVALO:
+            return out
+        if time.strftime("%Y%m%d", time.localtime(agora)) != _aut.get("dia"):
+            _aut["dia"] = time.strftime("%Y%m%d", time.localtime(agora)); _aut["n"] = 0
+        if _aut["n"] >= 3:
+            return out
+        _aut["ult"] = agora; _aut["n"] += 1
+        ult = " ".join(_sh("ls -t /var/log/miner/*/*.log 2>/dev/null | head -n1 | xargs -r tail -n 3", 8).split())[-160:]
+        _sh("miner start </dev/null >/tmp/religar.out 2>&1", 60)
+        out.append("\U0001F7E0 Nenhum minerador rodando h\u00e1 %d min. Li o log (%s) e rodei 'miner start'. Vou conferir se voltou." % ((agora - _aut["desde"]) // 60, ult or "sem log"))
+        _aut["desde"] = None
     except Exception:
         pass
     return out
@@ -141,7 +177,7 @@ def main():
         dm = disco_msg(time.time())
         if dm:
             enviar(dm)
-        for sm in sistema_msgs(time.time()):
+        for sm in sistema_msgs(time.time()) + religar_msgs(time.time()):
             enviar(sm)
         time.sleep(60)
 

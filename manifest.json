@@ -1,6 +1,6 @@
 {
- "versao": "v22",
- "seq": 22,
+ "versao": "v23",
+ "seq": 23,
  "diag_seq": 1,
  "roles": {
   "cpu": [
@@ -21,11 +21,6 @@
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    },
    {
-    "src": "files/rig_diag.py",
-    "dst": "/home/user/rig_diag.py",
-    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
-   },
-   {
     "src": "files/vigia_versoes.py",
     "dst": "/home/user/vigia_versoes.py",
     "sha256": "12b5e16618bc50dacf0a7f048803681f41a865b6291086575460e8a22e7acf9c"
@@ -34,11 +29,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "d3cb6ec47227804a4bb21cbcab0eebd37b55925b0cf487d5d9252d036c7e73c0"
-   },
-   {
-    "src": "files/cpu_switcher.py",
-    "dst": "/home/user/cpu_switcher.py",
-    "sha256": "2e0eb049873da35cdb048e0ede255fab5537e66a5651d9b4e5800634152d7b5b"
    }
   ],
   "bancada": [
@@ -59,11 +49,6 @@
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    },
    {
-    "src": "files/rig_diag.py",
-    "dst": "/home/user/rig_diag.py",
-    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
-   },
-   {
     "src": "files/vigia_versoes.py",
     "dst": "/home/user/vigia_versoes.py",
     "sha256": "12b5e16618bc50dacf0a7f048803681f41a865b6291086575460e8a22e7acf9c"
@@ -72,11 +57,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "d3cb6ec47227804a4bb21cbcab0eebd37b55925b0cf487d5d9252d036c7e73c0"
-   },
-   {
-    "src": "files/cpu_switcher.py",
-    "dst": "/home/user/cpu_switcher.py",
-    "sha256": "2e0eb049873da35cdb048e0ede255fab5537e66a5651d9b4e5800634152d7b5b"
    }
   ],
   "main": [
@@ -84,17 +64,12 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "9b99995660df70f47c0f519180c0c75ae84a4c490add6b16c94f54c2cd2609fc"
+    "sha256": "50a232e441c6ca4e7d702d0acecb1d518c71f8f4f59e6437566c29dfbbec11c0"
    },
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
     "sha256": "c275331550bfa24a05b8af15c34cdbf6baf3afce4a38e1a243eb582e332709ab"
-   },
-   {
-    "src": "files/rig_diag.py",
-    "dst": "/home/user/rig_diag.py",
-    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
    },
    {
     "src": "files/vigia_versoes.py",
