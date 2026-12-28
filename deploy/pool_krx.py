@@ -176,6 +176,12 @@ def main(a):
         if rend(s) < med * (1 - QUEDA) and time.time() - est.get("av_queda", 0) > 6 * 3600:
             est["av_queda"] = time.time()
             enviar("\u26a0\ufe0f KRX: o rendimento por MH/s ca\u00edu %.0f%% (agora %.3f, normal ~%.3f KRX por MH/s por dia). Pode ser mudan\u00e7a na recompensa/dificuldade da pool ou rejeitos. Veja /pool." % (100 * (1 - rend(s) / med), rend(s), med))
+    # mudanca da faixa/epoca de recompensa por modelo de GPU (tierEra): avisa na hora (a 1a leitura so memoriza)
+    era = json.dumps(s.get("era"), sort_keys=True) if s.get("era") is not None else None
+    if era is not None:
+        if est.get("era") is not None and est["era"] != era:
+            enviar("\U0001F514 KRX: a faixa/\u00e9poca de recompensa da pool mudou.\nAntes: %s\nAgora: %s\nIsso pode alterar quanto cada modelo de GPU rende; fico de olho no rendimento (veja /pool)." % (est["era"][:200], era[:200]))
+        est["era"] = era
     if (lt.tm_hour, lt.tm_min) >= (23, 5) and est.get("dia") != dia:
         est["dia"] = dia
         enviar(texto(s, local_medio()))
