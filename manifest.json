@@ -1,7 +1,7 @@
 {
- "versao": "v37",
- "seq": 37,
- "diag_seq": 2,
+ "versao": "v38",
+ "seq": 38,
+ "diag_seq": 6,
  "roles": {
   "cpu": [
    {
@@ -38,7 +38,7 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f253b3a655b10f3dc1bb2bfd8c7e583bc01e078a6d931e036b61c387ed20a949"
+    "sha256": "49d7bef8764fdd49b3139173d748577680e7b30144eba4c9212e11303fda0d69"
    }
   ],
   "bancada": [
@@ -76,7 +76,7 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f253b3a655b10f3dc1bb2bfd8c7e583bc01e078a6d931e036b61c387ed20a949"
+    "sha256": "49d7bef8764fdd49b3139173d748577680e7b30144eba4c9212e11303fda0d69"
    }
   ],
   "main": [
@@ -109,7 +109,12 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f253b3a655b10f3dc1bb2bfd8c7e583bc01e078a6d931e036b61c387ed20a949"
+    "sha256": "49d7bef8764fdd49b3139173d748577680e7b30144eba4c9212e11303fda0d69"
+   },
+   {
+    "src": "files/prl_registro.py",
+    "dst": "/home/user/prl_registro.py",
+    "sha256": "665af455a427015cce0ad231756d692e40910a4241ecaf5eec2cf639c8e6219c"
    }
   ]
  }
