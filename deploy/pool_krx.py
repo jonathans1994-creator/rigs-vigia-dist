@@ -31,10 +31,18 @@ def coletar():
     media = {k: sum(v) / len(v) for k, v in amostras.items() if v}
     now = time.time()
     cred = [(iso(x["created"]), float(x["amount"]), x.get("status")) for x in p if x.get("type") == "Credit"]
-    c24 = sum(a for t, a, s in cred if now - t <= 86400)
-    c24b = sum(a for t, a, s in cred if 86400 < now - t <= 172800)
+    life = float(m.get("totalBalance", 0))   # total ganho desde sempre (pago + saldo)
+    c24 = None
+    try:
+        for x in reversed(hist()):   # amostra mais recente com 23 h a 30 h de idade
+            if 23 * 3600 <= now - x["t"] <= 30 * 3600:
+                c24 = (life - x["vida"]) * 86400.0 / (now - x["t"]); break
+    except Exception:
+        pass
+    if c24 is None:
+        c24 = float(m.get("todayPaid", 0))   # 1o dia: o que a pool pagou "hoje" (dia UTC, parcial)
     snap = {"t": int(now), "pago": float(m.get("totalPaid", 0)), "saldo": float(m.get("totalBalance", 0)), "naoconf": float(m.get("unconfirmedBalance", 0)),
-            "pend": float(m.get("pendingBalance", 0)), "hr": ws, "hr24": media, "c24": c24, "c24_ant": c24b, "n24": sum(1 for t, a, s in cred if now - t <= 86400),
+            "pend": float(m.get("pendingBalance", 0)), "hr": ws, "hr24": media, "c24": c24, "vida": life, "est": "hist" if c24 != float(m.get("todayPaid", 0)) else "hoje",
             "era": m.get("tierEra"), "mix": m.get("modelMix")}
     return snap
 
@@ -45,12 +53,12 @@ def rend(s):   # KRX por MH/s por dia
 def texto(s, local=None):
     L = ["\U0001F4CA KRX na pool (Suprnova) \u00b7 \u00faltimas 24 h"]
     mh = sum(s["hr24"].values()) / 1e6
-    L.append("Recompensas recebidas (cr\u00e9ditos): %.2f KRX em %d rodadas (24 h anteriores: %.2f)" % (s["c24"], s["n24"], s["c24_ant"]))
+    L.append("Ganho: %.0f KRX/dia (%s)" % (s["c24"], "medido pelas 24 h anteriores" if s.get("est") == "hist" else "pago hoje pela pool, dia UTC at\u00e9 agora; ainda sem 24 h de hist\u00f3rico"))
     L.append("Saldo: %.2f KRX (n\u00e3o confirmado %.2f) \u00b7 j\u00e1 pago no total %.2f" % (s["saldo"], s["naoconf"], s["pago"]))
     for k, v in sorted(s["hr24"].items()):
         part = v / sum(s["hr24"].values()) if sum(s["hr24"].values()) else 0
         L.append("\u2022 %s: pool v\u00ea %.2f MH/s m\u00e9dio (%.0f%%) \u2192 ~%.2f KRX/dia" % (k, v / 1e6, 100 * part, s["c24"] * part))
-    L.append("Rendimento: %.3f KRX por MH/s por dia" % rend(s))
+    L.append("Rendimento: %.1f KRX por MH/s por dia" % rend(s))
     if local:
         for k, v in sorted(local.items()):
             pv = s["hr24"].get(k)
