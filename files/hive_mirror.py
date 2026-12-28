@@ -40,6 +40,20 @@ def url_atual():
     except Exception:
         return None
 
+def descrever_url():
+    """Texto seguro para o aviso: so mostra o endereco se for do proprio hiveos.farm (nada secreto)."""
+    try:
+        txt = open(CONF).read()
+    except Exception:
+        return "nao consegui ler o rig.conf."
+    m = RE_URL.search(txt)
+    if not m:
+        return "nao achei a chave HIVE_HOST_URL no rig.conf."
+    v = m.group(3).rstrip("/")
+    if re.fullmatch(r"https?://[a-z0-9.-]+\.hiveos\.farm", v):
+        return "o endereco atual e %s (fora da minha lista)." % v
+    return "o endereco atual nao e do hiveos.farm."
+
 def probe(url):
     """Pergunta ao servidor como o monitor do Hive: uma rig falsa. Servidor vivo responde 'Worker not found' (ou JSON de erro) rapido."""
     corpo = json.dumps({"method": "stats", "params": {"v": 2, "rig_id": "0", "passwd": "x"}})
@@ -114,9 +128,9 @@ def passo(agora=None):
     atual = url_atual()
     rig = os.uname().nodename
     if atual is None or atual not in ESPELHOS:
-        if not e.get("avisou_chave"):
-            e["avisou_chave"] = 1
-            enviar("\u2139\ufe0f Troca de servidor do Hive: n\u00e3o achei o endere\u00e7o padr\u00e3o no rig.conf (ou \u00e9 um endere\u00e7o diferente do esperado). Fico parado, sem mexer.")
+        if not e.get("avisou_chave2"):
+            e["avisou_chave2"] = 1
+            enviar("\u2139\ufe0f Troca de servidor do Hive: %s Fico parado, sem mexer." % descrever_url())
         salvar(e); return
     if e.get("dia") != time.strftime("%Y%m%d"):
         e["dia"] = time.strftime("%Y%m%d"); e["trocas_dia"] = 0
