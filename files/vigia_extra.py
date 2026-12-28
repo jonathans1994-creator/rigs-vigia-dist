@@ -180,7 +180,11 @@ def main():
         for sm in sistema_msgs(time.time()) + religar_msgs(time.time()):
             enviar(sm)
         try:
-            import hive_mirror; hive_mirror.passo()
+            import hive_mirror, importlib
+            _mt = os.path.getmtime(hive_mirror.__file__)
+            if globals().setdefault("_HMT", _mt) != _mt:
+                importlib.reload(hive_mirror); globals()["_HMT"] = _mt
+            hive_mirror.passo()
         except Exception:
             pass
         time.sleep(60)

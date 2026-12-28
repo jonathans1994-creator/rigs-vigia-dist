@@ -2,10 +2,10 @@
 # Troca de servidor (espelho) do Hive quando o servidor atual cai, e volta ao padrao quando ele volta.
 # Nao mexe em minerador, flight sheet nem overclock: so a linha HIVE_HOST_URL do rig.conf (com copia de seguranca)
 # e reinicia SO o agente do Hive. Nunca imprime o rig.conf. So aceita enderecos da lista fixa abaixo.
-# ATIVO = False -> modo ensaio: so avisa no Telegram o que faria. Mudar para True so numa versao assinada nova.
+# ATIVO = False -> modo ensaio: so avisa no Telegram o que faria. (Ligado em 28/12 14:55 apos teste manual na Rig 1.)
 import json, os, re, shutil, subprocess, sys, time
 sys.path.insert(0, "/home/user")
-ATIVO = False
+ATIVO = True
 CONF = os.environ.get("HM_CONF", "/hive-config/rig.conf")
 EST = os.environ.get("HM_EST", "/home/user/hive_mirror.json")
 BAKD = os.environ.get("HM_BAK", "/home/user/hive_mirror_bak")

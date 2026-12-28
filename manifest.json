@@ -1,14 +1,14 @@
 {
- "versao": "v34",
- "seq": 34,
- "diag_seq": 1,
+ "versao": "v35",
+ "seq": 35,
+ "diag_seq": 2,
  "roles": {
   "cpu": [
    {
     "src": "files/vigia_cpu_xmrig.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "a7e2d39a79335a3195fe46efbadbdf063a69d6c07257f39b4fe6abc0a71947f0"
+    "sha256": "2922deb472871856718dc6738ae7116949166205e5b7cf598abecdd004f42735"
    },
    {
     "src": "files/rigs_update.py",
@@ -38,7 +38,7 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f72e352c7e5bf8f80123b63351049ad111aad1b895d2c09282f82226c7e1d859"
+    "sha256": "f4d24c73b921e7a97d3a59ac142b0e518a0058c7bee1ea5f00b174d93adef40c"
    }
   ],
   "bancada": [
@@ -46,7 +46,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "8c52abc6fb0d37e7404ab21c1445e7227f239193d87c1bb9d111e974822dcec4"
+    "sha256": "38409fd8fc6fc919cb803ad4db1d7384b0efdc2147d88539248b38f19702cdc3"
    },
    {
     "src": "files/rigs_update.py",
@@ -76,7 +76,7 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f72e352c7e5bf8f80123b63351049ad111aad1b895d2c09282f82226c7e1d859"
+    "sha256": "f4d24c73b921e7a97d3a59ac142b0e518a0058c7bee1ea5f00b174d93adef40c"
    }
   ],
   "main": [
@@ -84,7 +84,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "1c4acec0a70aa2f685b469c9be3323991e1878c595a0a8af1a109124cfd32ab0"
+    "sha256": "d002669fcc9d7b7e06e533f3aaafc5113ba6edc9495c9de0e309a1e249bb517d"
    },
    {
     "src": "files/rigs_update.py",
@@ -109,7 +109,7 @@
    {
     "src": "files/hive_mirror.py",
     "dst": "/home/user/hive_mirror.py",
-    "sha256": "f72e352c7e5bf8f80123b63351049ad111aad1b895d2c09282f82226c7e1d859"
+    "sha256": "f4d24c73b921e7a97d3a59ac142b0e518a0058c7bee1ea5f00b174d93adef40c"
    }
   ]
  }

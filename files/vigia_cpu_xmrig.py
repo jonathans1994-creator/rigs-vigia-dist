@@ -348,7 +348,11 @@ def main():
             msgs.append(dm)
         msgs.extend(sistema_msgs(agora))
         try:
-            import hive_mirror; hive_mirror.passo()
+            import hive_mirror, importlib
+            _mt = os.path.getmtime(hive_mirror.__file__)
+            if globals().setdefault("_HMT", _mt) != _mt:
+                importlib.reload(hive_mirror); globals()["_HMT"] = _mt
+            hive_mirror.passo()
         except Exception:
             pass
         for a in acoes:
