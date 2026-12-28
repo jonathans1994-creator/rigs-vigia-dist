@@ -1,6 +1,6 @@
 {
- "versao": "v23",
- "seq": 23,
+ "versao": "v24",
+ "seq": 24,
  "diag_seq": 1,
  "roles": {
   "cpu": [
@@ -28,7 +28,7 @@
    {
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
-    "sha256": "d3cb6ec47227804a4bb21cbcab0eebd37b55925b0cf487d5d9252d036c7e73c0"
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
    }
   ],
   "bancada": [
@@ -56,7 +56,7 @@
    {
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
-    "sha256": "d3cb6ec47227804a4bb21cbcab0eebd37b55925b0cf487d5d9252d036c7e73c0"
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
    }
   ],
   "main": [
@@ -79,7 +79,7 @@
    {
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
-    "sha256": "d3cb6ec47227804a4bb21cbcab0eebd37b55925b0cf487d5d9252d036c7e73c0"
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
    }
   ]
  }

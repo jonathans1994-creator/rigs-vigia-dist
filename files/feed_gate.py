@@ -65,6 +65,20 @@ def cota():
         return None
 
 
+def avisar_cota(nome, c):
+    """Avisa no Telegram (no maximo 1x a cada 12 h por servico) que a cota da API do GitHub deste IP esta baixa."""
+    try:
+        p = arq(nome, "cota_av")
+        if time.time() - ler(p).get("t", 0) < 12 * 3600:
+            return
+        gravar(p, {"t": time.time()})
+        sys.path.insert(0, HOME)
+        import notifica
+        notifica.enviar("\u26a0\ufe0f Cota da API do GitHub baixa neste IP (%d restantes). As atualiza\u00e7\u00f5es de vers\u00e3o esperam o pr\u00f3ximo ciclo; nada quebrou." % c)
+    except Exception:
+        pass
+
+
 def checar(a):
     repos = [r for r in a.repos.split(",") if r]
     visto = ler(arq(a.nome, "visto"))
@@ -82,6 +96,8 @@ def checar(a):
     flags = [p for p in a.flags.split(",") if p and os.path.exists(p)]
     if novo or forcar or flags or not visto:
         c = cota()
+        if c is not None and c < 15:
+            avisar_cota(a.nome, c)
         if c is not None and c < MIN_COTA:
             print("feed_gate: limite da API baixo (%d), espero o proximo ciclo" % c)
             return 1
