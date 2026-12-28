@@ -11,8 +11,8 @@ VV = {"src": "files/vigia_versoes.py", "dst": H + "vigia_versoes.py"}
 FG = {"src": "files/feed_gate.py", "dst": H + "feed_gate.py"}
 VVL = [VV, FG] if "--com-vigia" in sys.argv else []
 roles = {
-  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL,
-  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL,
+  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
+  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
   "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD] + DGL + VVL,
 }
 if "--com-trocador" in sys.argv:
