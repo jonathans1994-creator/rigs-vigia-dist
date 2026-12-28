@@ -15,6 +15,7 @@ import argparse, json, os, re, sys, time, urllib.request
 
 HOME = "/home/user"
 FORCAR_H = 6          # roda de qualquer jeito a cada 6 h (rede de seguranca)
+MIN_COTA = 12         # se sobrarem menos consultas da API que isso, espera o proximo ciclo
 TAGS = 3              # quantas versoes do topo do feed comparar
 RE_TAG = re.compile(r'<link[^>]+href="https://github\.com/([^"]+)/releases/tag/([^"]+)"')
 
@@ -52,6 +53,17 @@ def feed(repo):
     return tags[:TAGS]
 
 
+def cota():
+    """Consultas restantes da API neste IP (a chamada /rate_limit nao gasta nada). None = nao sei."""
+    try:
+        req = urllib.request.Request("https://api.github.com/rate_limit",
+                                     headers={"User-Agent": "feed-gate/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return int(json.load(r)["rate"]["remaining"])
+    except Exception:
+        return None
+
+
 def checar(a):
     repos = [r for r in a.repos.split(",") if r]
     visto = ler(arq(a.nome, "visto"))
@@ -68,6 +80,10 @@ def checar(a):
     novo = [r for r in repos if r in atual and atual[r] != visto.get("tags", {}).get(r)]
     flags = [p for p in a.flags.split(",") if p and os.path.exists(p)]
     if novo or forcar or flags or not visto:
+        c = cota()
+        if c is not None and c < MIN_COTA:
+            print("feed_gate: limite da API baixo (%d), espero o proximo ciclo" % c)
+            return 1
         gravar(arq(a.nome, "pend"), {"tags": atual, "t": time.time()})
         print("feed_gate: roda (novas=%s forcar=%s flags=%d)" % (",".join(novo) or "-", forcar, len(flags)))
         return 0
