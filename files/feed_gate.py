@@ -7,6 +7,7 @@ Uso (systemd):
   ExecStartPost=/usr/bin/python3 /home/user/feed_gate.py confirmar --nome N
 Instalar:
   python3 feed_gate.py instalar --svc SERVICO --nome N --repos a/b,c/d --min 7
+  python3 feed_gate.py perfil --perfil rig1|rig2|rig3|bancada|cpu --min 7   (cria servico+timer do vigia e liga o porteiro)
 
 Codigos de saida do 'checar': 0 = pode rodar; 1 = pular (sem novidade).
 Sem segredos: so le URLs publicas do GitHub.
@@ -123,9 +124,42 @@ def instalar(a):
     return 0
 
 
+REPOS_PERFIL = {
+    "rig1": "ocminer/keryx-miner-supr,Fl4sh9174/Fl4shMiner,fearke85/fckhash-miner,xmrig/xmrig,doktor83/SRBMiner-Multi",
+    "rig2": "ocminer/keryx-miner-supr,Fl4sh9174/Fl4shMiner,fearke85/fckhash-miner,xmrig/xmrig,doktor83/SRBMiner-Multi",
+    "rig3": "andru-kun/wildrig-ng,xmrig/xmrig",
+    "bancada": "doktor83/SRBMiner-Multi,xmrig/xmrig",
+    "cpu": "xmrig/xmrig",
+}
+
+
+def perfil(a):
+    """Cria (se nao existir) o servico+timer do vigia de versoes para um perfil e liga o porteiro."""
+    if a.perfil not in REPOS_PERFIL:
+        print("perfil desconhecido:", a.perfil)
+        return 2
+    svc = "vigia-versoes"
+    u = "/etc/systemd/system/%s.service" % svc
+    if not os.path.exists(u):
+        with open(u, "w") as f:
+            f.write("[Unit]\nDescription=Vigia de versoes dos mineradores\n\n[Service]\nType=oneshot\n"
+                    "TimeoutStartSec=3600\nEnvironmentFile=-/home/user/.env\nWorkingDirectory=/home/user\n"
+                    "ExecStart=/usr/bin/python3 /home/user/vigia_versoes.py --perfil %s\n" % a.perfil)
+    t = "/etc/systemd/system/%s.timer" % svc
+    if not os.path.exists(t):
+        with open(t, "w") as f:
+            f.write("[Unit]\nDescription=Vigia de versoes\n\n[Timer]\nOnCalendar=*-*-* *:%02d,%02d:00\n"
+                    "Persistent=true\n\n[Install]\nWantedBy=timers.target\n" % (a.min % 60, (a.min + 30) % 60))
+    a.svc, a.nome, a.repos, a.flags = svc, "vigia", REPOS_PERFIL[a.perfil], ""
+    instalar(a)
+    os.system("systemctl enable --now %s.timer >/dev/null 2>&1" % svc)
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["checar", "confirmar", "instalar"])
+    p.add_argument("cmd", choices=["checar", "confirmar", "instalar", "perfil"])
+    p.add_argument("--perfil", default="")
     p.add_argument("--nome", default="vigia")
     p.add_argument("--repos", default="")
     p.add_argument("--flags", default="")
@@ -133,7 +167,7 @@ def main():
     p.add_argument("--min", type=int, default=7)
     a = p.parse_args()
     try:
-        sys.exit({"checar": checar, "confirmar": confirmar, "instalar": instalar}[a.cmd](a))
+        sys.exit({"checar": checar, "confirmar": confirmar, "instalar": instalar, "perfil": perfil}[a.cmd](a))
     except SystemExit:
         raise
     except Exception as e:
