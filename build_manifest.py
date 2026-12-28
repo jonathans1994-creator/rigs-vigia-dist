@@ -3,21 +3,27 @@
 import hashlib, json, sys, time
 def h(p): return hashlib.sha256(open("files/" + p, "rb").read()).hexdigest()
 H = "/home/user/"
+DG = {"src": "files/rig_diag.py", "dst": H + "rig_diag.py"}
 UPD = {"src": "files/rigs_update.py", "dst": H + "rigs_update.py"}
 BK = {"src": "files/backup_config.py", "dst": H + "backup_config.py"}
 roles = {
-  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
-  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK],
-  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD],
+  "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK, DG],
+  "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK, DG],
+  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD, DG],
 }
 if "--com-trocador" in sys.argv:
     for rr in ("cpu", "bancada"):
         roles[rr].append({"src": "files/cpu_switcher.py", "dst": H + "cpu_switcher.py"})
+import os
+DS = "diag_seq.txt"
+dseq = int(open(DS).read().strip()) if os.path.exists(DS) else 0
+if "--diag" in sys.argv:
+    dseq += 1; open(DS, "w").write(str(dseq))
 sys.argv = [a for a in sys.argv if not a.startswith("--")]
 for r in roles.values():
     for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])
 import subprocess
 seq = int(sys.argv[1]); v = "v%d" % seq
-json.dump({"versao": v, "seq": seq, "roles": roles}, open("manifest.json", "w"), indent=1)
+json.dump({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles}, open("manifest.json", "w"), indent=1)
 subprocess.check_call(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", "/home/claude/.signing/priv.pem", "-in", "manifest.json", "-out", "manifest.sig"])
 print("manifest", v, "assinado")

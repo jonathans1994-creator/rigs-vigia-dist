@@ -16,7 +16,7 @@ PUB = "/home/user/rigs_pub.pem"      # chave publica fixada na rig (NAO vem do G
 # Lista fixa do que um pacote pode mexer: mesmo que o manifesto (assinado) peca outra coisa, a rig recusa.
 PERMITIDO = {"/home/user/vigia_cpu.py": "vigia-cpu", "/home/user/vigia_extra.py": "vigia-extra",
              "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None,
-             "/home/user/cpu_switcher.py": None}
+             "/home/user/cpu_switcher.py": None, "/home/user/rig_diag.py": None}
 SERVICOS = {"vigia-cpu", "vigia-extra"}
 
 def log(m):
@@ -105,6 +105,15 @@ def main(argv):
         log("manifesto malformado"); return 1
     if seq < int(est.get("seq", 0)):
         log("pacote mais antigo (seq %d < %d); recusado" % (seq, est.get("seq", 0))); return 1
+    try:   # pedido de diagnostico (somente leitura): vem no manifesto ASSINADO; so roda uma vez por numero
+        ped = int(man.get("diag_seq", 0))
+        if ped > int(est.get("diag_feito", 0)) and not teste and os.path.exists("/home/user/rig_diag.py"):
+            est["diag_feito"] = ped; salvar(est)
+            subprocess.Popen([sys.executable, "/home/user/rig_diag.py"], cwd="/home/user", stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            log("diagnostico %d disparado" % ped)
+    except Exception as e:
+        log("diagnostico falhou: %s" % type(e).__name__)
     arqs = man.get("roles", {}).get(role)
     if arqs is None:
         log("papel %s nao existe no manifesto" % role); return 1
