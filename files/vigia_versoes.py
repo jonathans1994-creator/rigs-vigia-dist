@@ -27,6 +27,8 @@ LIM_POT = 1.06    # ... ou se o consumo subir mais de ~6% sem o hashrate subir j
 POS_ESTAB = 300   # segundos de espera depois que o minerador volta, antes de medir
 SEM_TROCA = 1500  # nao atualiza se o bot trocou de moeda ha menos de 25 min
 TRAVAS = [os.path.join(PASTA, "manutencao"), os.path.join(PASTA, "teste_ativo.json")]  # existindo, nao atualiza
+REJ_MAX = 15.0    # volta a versao se mais de 15% dos shares forem rejeitados (normal: menos de 1%)
+RIG_CONF = os.environ.get("HIVE_RIG_CONF", "/hive-config/rig.conf")
 INCLUIR_PRE = True  # versoes beta tambem entram: o teste de hash/consumo decide e volta a antiga se piorar
 
 # nome: repo, padrao do arquivo do pacote, pasta em /hive/miners/custom, perfil, espera maxima p/ voltar a minerar (s)
@@ -340,6 +342,24 @@ def estabilizar(seg):
     return tent
 
 
+def shares_custom():
+    """(aceitos, rejeitados) do slot do Hive que roda o minerador "custom" (MINER, MINER2 ou MINER3); (0, 0) se nao achar."""
+    try:
+        txt = open(RIG_CONF).read()
+        slot = None
+        for nome, chave in (("MINER", "miner_stats"), ("MINER2", "miner_stats2"), ("MINER3", "miner_stats3")):
+            m = re.search(r"^%s=\"?([^\"\n]*)\"?" % nome, txt, re.M)
+            if m and m.group(1).strip() == "custom":
+                slot = chave
+                break
+        if not slot:
+            return 0, 0
+        ar = json.load(open(RUN + "/last_stat.json"))["params"][slot]["ar"]
+        return int(ar[0]), int(ar[1])
+    except Exception:
+        return 0, 0
+
+
 def medir_gpu(n=15):
     """Amostras de GPU: devolve ((khs, watts), amostras com hashrate > 0)."""
     lst = amostrar(n, 20)
@@ -462,6 +482,11 @@ def atualizar(nome, estado, teste=False, forcar=False):
         novo, bons = medir_gpu(15)
     if novo[0] <= 0:
         voltar(nome, inst, url_velha, bak, True, "hashrate zerou depois de subir", estado, ult["versao"])
+        return []
+    ac, rj = shares_custom()  # contadores zeram quando o minerador reinicia: valem so para a versao nova
+    if ac + rj >= 20 and 100.0 * rj / (ac + rj) > REJ_MAX:
+        voltar(nome, inst, url_velha, bak, True, "muitos shares rejeitados (%.0f%%: %d de %d)"
+               % (100.0 * rj / (ac + rj), rj, ac + rj), estado, ult["versao"])
         return []
     if bons < 12:
         telegram("%s atualizado: %s -> %s, mas a medicao ficou INCONCLUSIVA (a rig oscilou/parou durante a medicao). "
@@ -681,12 +706,12 @@ def atualizar_xmrig(estado, teste=False, forcar=False):
         dh = pct(n[2], base[2])
         th = "melhorou" if dh > 1 else ("piorou" if dh < -1 else "igual")
         linhas = "CPU (XMR): %s -> %s kH/s (%s%%, %s)" % (pt(base[2] / 1000), pt(n[2] / 1000), ("%+.1f" % dh).replace(".", ","), th)
-        if gpu_ativa and base[0] > 0:
+        if gpu_ativa and base[0] > 100:
             dg = pct(n[0], base[0])
             linhas += "\nGPU (KRX): %s -> %s MH/s (%s%%)" % (pt(base[0] / 1000), pt(n[0] / 1000), ("%+.1f" % dg).replace(".", ","))
     else:
         linhas = "CPU (XMR): %s kH/s (sem comparacao, antes nao estava minerando)" % pt(n[2] / 1000)
-    telegram("xmrig atualizado: %s -> %s. Tudo certo.\n%s\nO Hive reinicia tudo junto, a GPU voltou a minerar em %d min.\n%s"
+    telegram("xmrig atualizado: %s -> %s. Tudo certo.\n%s\nO Hive reinicia tudo junto, tudo voltou a minerar em %d min.\n%s"
              % (inst, ult["versao"], linhas, (t or 0) // 60, notas))
     return []
 
@@ -893,7 +918,7 @@ def atualizar_srb(estado, teste=False, forcar=False):
             linhas += "\nConsumo: %s -> %s W" % (fmt(base[1], 0), fmt(n[1], 0))
     else:
         linhas = "SRBMiner: %s (sem comparacao)" % fmt_hs(n[2])
-    telegram("srbminer atualizado: %s -> %s. Tudo certo.\n%s\nO Hive reinicia tudo junto, a GPU voltou a minerar em %d min.\n%s"
+    telegram("srbminer atualizado: %s -> %s. Tudo certo.\n%s\nO Hive reinicia tudo junto, tudo voltou a minerar em %d min.\n%s"
              % (inst, ult["versao"], linhas, (t or 0) // 60, notas))
     return []
 
