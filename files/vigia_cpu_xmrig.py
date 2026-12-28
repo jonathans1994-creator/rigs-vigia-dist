@@ -229,6 +229,8 @@ class V:
         return ("\U0001F4CA Resumo do dia\nHash m\u00e9dio %.2f kH/s \u00b7 CPU at\u00e9 %d \u00b0C\n%d aceitos \u00b7 %d rejeitados (%.1f%%)\nMinerador ligado h\u00e1 %s"
                 % (s.soma / s.n / 1000, s.tmax, a, r, 100.0 * r / max(1, a + r), "%dd %dh" % (st["up"] // 86400, st["up"] % 86400 // 3600)))
 
+RESUMO_LOCAL = False   # o resumo do dia unico (GPU + CPU) vem do bot central as 22:00
+
 def enviar(m, fila):
     fila.append(m)
     while fila:
@@ -363,7 +365,7 @@ def main():
         if fila:
             enviar_vazio = notifica.enviar(fila[0]) and fila.pop(0)
         t = time.localtime(agora)
-        if t.tm_hour == 22 and t.tm_min < 5 and resumo_dia != t.tm_yday:
+        if RESUMO_LOCAL and t.tm_hour == 22 and t.tm_min < 5 and resumo_dia != t.tm_yday:
             r = v.resumo(st)
             if r:
                 enviar(r, fila)
