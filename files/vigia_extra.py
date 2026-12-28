@@ -179,6 +179,10 @@ def main():
             enviar(dm)
         for sm in sistema_msgs(time.time()) + religar_msgs(time.time()):
             enviar(sm)
+        try:
+            import hive_mirror; hive_mirror.passo()
+        except Exception:
+            pass
         time.sleep(60)
 
 if __name__ == "__main__":

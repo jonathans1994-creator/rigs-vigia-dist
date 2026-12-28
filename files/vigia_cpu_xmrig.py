@@ -347,6 +347,10 @@ def main():
         if dm:
             msgs.append(dm)
         msgs.extend(sistema_msgs(agora))
+        try:
+            import hive_mirror; hive_mirror.passo()
+        except Exception:
+            pass
         for a in acoes:
             if a.startswith("REBOOT:"):
                 mot = a[7:]

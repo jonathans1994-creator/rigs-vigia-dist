@@ -10,6 +10,8 @@ DGL = [DG] if "--com-diag" in sys.argv else []
 VV = {"src": "files/vigia_versoes.py", "dst": H + "vigia_versoes.py"}
 FG = {"src": "files/feed_gate.py", "dst": H + "feed_gate.py"}
 VVL = [VV, FG] if "--com-vigia" in sys.argv else []
+HM = {"src": "files/hive_mirror.py", "dst": H + "hive_mirror.py"}
+VVL = VVL + ([HM] if "--com-mirror" in sys.argv else [])
 roles = {
   "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
   "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
