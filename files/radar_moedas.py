@@ -27,7 +27,7 @@ CONHECIDOS = {
 
 # Outras fontes (so avisam quando surge um item NOVO; a 1a leitura so memoriza). nome -> (url, regex do item, link base)
 FONTES = {
-    "hashrate.no (moedas)": ("https://hashrate.no/coins", r'href="/coins/([A-Za-z0-9._-]{2,20})"', "https://hashrate.no/coins/"),
+    "hashrate.no (moedas)": ("https://hashrate.no/coins", r"""href=["']/coins/([A-Za-z0-9._-]{2,20})["']"""", "https://hashrate.no/coins/"),
     # julianocaju: adicionar aqui o site e a aba de tutoriais quando o endereco estiver confirmado
 }
 
