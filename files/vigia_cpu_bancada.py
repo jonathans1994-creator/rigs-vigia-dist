@@ -292,6 +292,53 @@ def enviar(m, fila):
     del fila[:-20]
 
 
+# ---- avisos de sistema (so avisam): servico vigia/wifi falhou e erros Xid da GPU Nvidia ----
+_sis = {"t": 0, "xid": None, "av_xid": 0, "av": {}}
+SIS_PADROES = ("vigia-*", "wpa_supplicant*", "rigs-*", "backup-*", "radar-*", "pool-*", "central-*")
+
+def _sh(cmd, t=15):
+    import subprocess
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=t).stdout
+    except Exception:
+        return ""
+
+def sistema_msgs(agora):
+    """Checa a cada 5 min: unidades systemd com estado 'failed' e aumento de erros Xid (Nvidia). Repete o mesmo aviso no maximo a cada 6 h."""
+    if agora - _sis["t"] < 300:
+        return []
+    _sis["t"] = agora
+    out = []
+    try:
+        pad = " ".join("'%s'" % p for p in SIS_PADROES)
+        falhas = [l.split()[0] for l in _sh("systemctl list-units --state=failed --no-legend --plain %s 2>/dev/null" % pad).splitlines() if l.split()]
+        for u in falhas[:6]:
+            if agora - _sis["av"].get(u, 0) > 6 * 3600:
+                _sis["av"][u] = agora
+                out.append("\u26a0\ufe0f O servico %s da rig esta com falha (failed). Nao mexi em nada; me chame se quiser que eu investigue." % u)
+    except Exception:
+        pass
+    try:
+        txt = _sh("dmesg 2>/dev/null | grep 'NVRM: Xid'", 20)
+        linhas = [l for l in txt.splitlines() if l.strip()]
+        n = len(linhas)
+        if _sis["xid"] is None:
+            _sis["xid"] = n
+        elif n > _sis["xid"]:
+            novos = n - _sis["xid"]
+            _sis["xid"] = n
+            if agora - _sis["av_xid"] > 6 * 3600:
+                _sis["av_xid"] = agora
+                import re
+                cod = re.search(r"Xid \([^)]*\): (\d+)", linhas[-1])
+                out.append("\u26a0\ufe0f Erro Xid da GPU Nvidia no kernel: %d novo(s)%s. Pode ser placa/riser/OC instavel. Nao mexi em nada." % (novos, (" (codigo %s)" % cod.group(1)) if cod else ""))
+        else:
+            _sis["xid"] = n
+    except Exception:
+        pass
+    return out
+
+
 # ---- aviso de disco cheio (so avisa; nao apaga nada) ----
 DISCO_AVISO, DISCO_CRIT, DISCO_REARMA, DISCO_REPETE = 85, 95, 80, 24 * 3600
 _disco = {"t": 0, "ult": 0, "nivel": 0}
@@ -350,6 +397,7 @@ def main():
         dm = disco_msg(agora)
         if dm:
             msgs.append(dm)
+        msgs.extend(sistema_msgs(agora))
         for a in acoes:
             if a.startswith("REBOOT:"):
                 mot = a[7:]
