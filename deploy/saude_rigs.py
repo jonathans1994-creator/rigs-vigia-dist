@@ -99,7 +99,7 @@ NOMES = {"keryxhash": "KRX", "pearlhash": "PRL", "rx/0": "XMR", "quantus": "QUAN
 
 def _hs(khs):
     k = float(khs or 0)
-    if k >= 1e9: return ("%.2f GH/s" % (k / 1e9)).replace(".", ",")
+    if k >= 1e9: return ("%.2f TH/s" % (k / 1e9)).replace(".", ",")
     if k >= 1e6: return ("%.2f GH/s" % (k / 1e6)).replace(".", ",")
     if k >= 1e3: return ("%.2f MH/s" % (k / 1e3)).replace(".", ",")
     return ("%.2f kH/s" % k).replace(".", ",")
