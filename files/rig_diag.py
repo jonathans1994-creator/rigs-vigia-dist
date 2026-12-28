@@ -9,7 +9,7 @@ LOCK = "/tmp/rig_diag.lock"
 def mask(s):
     s = re.sub(r"\d{8,}:[A-Za-z0-9_-]{30,}", "<tok>", str(s))
     s = re.sub(r"-100\d{6,}", "<chat>", s)
-    return re.sub(r"[A-Za-z0-9_:.+=/\-]{28,}", "<x>", s)
+    return re.sub(r"[A-Za-z0-9_:.+=/\-]{28,}", lambda m: m.group(0) if re.search(r"\.(service|timer|socket|mount)$", m.group(0)) and re.fullmatch(r"[a-z0-9@_.-]+", m.group(0)) else "<x>", s)
 
 def run(cmd, t=15):
     try:

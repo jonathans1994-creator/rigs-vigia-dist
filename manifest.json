@@ -1,7 +1,7 @@
 {
- "versao": "v26",
- "seq": 26,
- "diag_seq": 2,
+ "versao": "v27",
+ "seq": 27,
+ "diag_seq": 3,
  "roles": {
   "cpu": [
    {
@@ -23,7 +23,7 @@
    {
     "src": "files/rig_diag.py",
     "dst": "/home/user/rig_diag.py",
-    "sha256": "72af975f784edb910339f3442014ca7d307f52c74cf87570d7ff906f7d934602"
+    "sha256": "2fc1693698920e4560b010b4be60a02c29a73b992277c1a9aa0580d9be4d2dec"
    },
    {
     "src": "files/vigia_versoes.py",
@@ -56,7 +56,7 @@
    {
     "src": "files/rig_diag.py",
     "dst": "/home/user/rig_diag.py",
-    "sha256": "72af975f784edb910339f3442014ca7d307f52c74cf87570d7ff906f7d934602"
+    "sha256": "2fc1693698920e4560b010b4be60a02c29a73b992277c1a9aa0580d9be4d2dec"
    },
    {
     "src": "files/vigia_versoes.py",
@@ -84,7 +84,7 @@
    {
     "src": "files/rig_diag.py",
     "dst": "/home/user/rig_diag.py",
-    "sha256": "72af975f784edb910339f3442014ca7d307f52c74cf87570d7ff906f7d934602"
+    "sha256": "2fc1693698920e4560b010b4be60a02c29a73b992277c1a9aa0580d9be4d2dec"
    },
    {
     "src": "files/vigia_versoes.py",
