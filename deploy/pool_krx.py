@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# Acompanha o KRX na pool Suprnova (API publica, so leitura) e compara com o que as rigs informam.
+# Carteira fica em /home/user/.krx_wallet (chmod 600, nunca impressa). Historico: /home/user/central/krx_pool.jsonl
+#   pool_krx.py            coleta (a cada 30 min, pelo timer); avisa queda de rendimento; manda o resumo 1x/dia as 23:05
+#   pool_krx.py --texto    imprime o relatorio    pool_krx.py --instala   cria o timer (systemd)
+import json, os, statistics, sys, time, urllib.parse, urllib.request
+sys.path.insert(0, "/home/user")
+W_F = "/home/user/.krx_wallet"; H_F = "/home/user/central/krx_pool.jsonl"; S_F = "/home/user/krx_pool_estado.json"
+BASE = "https://krx.suprnova.cc/api/pools/keryx/"
+QUEDA = 0.15   # avisa se KRX por MH/s por dia cai mais de 15% abaixo da mediana dos dias anteriores
+
+def get(tail):
+    w = urllib.parse.quote(open(W_F).read().strip(), safe="")
+    r = urllib.request.Request(BASE + "miners/" + w + tail, headers={"User-Agent": "rigs-vigia/1"})
+    return json.load(urllib.request.urlopen(r, timeout=25))
+
+def iso(s):
+    return time.mktime(time.strptime(s[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone   # UTC -> epoch
+
+def hr(v):
+    if isinstance(v, dict): v = v.get("hashrate")
+    return float(v or 0)
+
+def coletar():
+    m = get(""); p = get("/payments")
+    ws = {k: hr(v) for k, v in (m.get("performance", {}).get("workers", {}) or {}).items()}
+    amostras = {}
+    for s in m.get("performanceSamples", []) or []:
+        for k, v in (s.get("workers") or {}).items():
+            amostras.setdefault(k, []).append(hr(v))
+    media = {k: sum(v) / len(v) for k, v in amostras.items() if v}
+    now = time.time()
+    cred = [(iso(x["created"]), float(x["amount"]), x.get("status")) for x in p if x.get("type") == "Credit"]
+    c24 = sum(a for t, a, s in cred if now - t <= 86400)
+    c24b = sum(a for t, a, s in cred if 86400 < now - t <= 172800)
+    snap = {"t": int(now), "pago": float(m.get("totalPaid", 0)), "saldo": float(m.get("totalBalance", 0)), "naoconf": float(m.get("unconfirmedBalance", 0)),
+            "pend": float(m.get("pendingBalance", 0)), "hr": ws, "hr24": media, "c24": c24, "c24_ant": c24b, "n24": sum(1 for t, a, s in cred if now - t <= 86400),
+            "era": m.get("tierEra"), "mix": m.get("modelMix")}
+    return snap
+
+def rend(s):   # KRX por MH/s por dia
+    mh = sum(s["hr24"].values()) / 1e6
+    return s["c24"] / mh if mh > 0 else 0
+
+def texto(s, local=None):
+    L = ["\U0001F4CA KRX na pool (Suprnova) \u00b7 \u00faltimas 24 h"]
+    mh = sum(s["hr24"].values()) / 1e6
+    L.append("Recompensas recebidas (cr\u00e9ditos): %.2f KRX em %d rodadas (24 h anteriores: %.2f)" % (s["c24"], s["n24"], s["c24_ant"]))
+    L.append("Saldo: %.2f KRX (n\u00e3o confirmado %.2f) \u00b7 j\u00e1 pago no total %.2f" % (s["saldo"], s["naoconf"], s["pago"]))
+    for k, v in sorted(s["hr24"].items()):
+        part = v / sum(s["hr24"].values()) if sum(s["hr24"].values()) else 0
+        L.append("\u2022 %s: pool v\u00ea %.2f MH/s m\u00e9dio (%.0f%%) \u2192 ~%.2f KRX/dia" % (k, v / 1e6, 100 * part, s["c24"] * part))
+    L.append("Rendimento: %.3f KRX por MH/s por dia" % rend(s))
+    if local:
+        for k, v in sorted(local.items()):
+            pv = s["hr24"].get(k)
+            if pv:
+                L.append("Confer\u00eancia %s: rig diz %.2f MH/s, pool v\u00ea %.2f MH/s (%+.0f%%)" % (k, v / 1e6, pv / 1e6, 100 * (pv - v) / v if v else 0))
+    if s.get("era"):
+        L.append("Faixa/\u00e9poca de recompensa por modelo de GPU: %s" % s["era"])
+    return "\n".join(L)
+
+def hist():
+    try:
+        return [json.loads(x) for x in open(H_F) if x.strip()]
+    except Exception:
+        return []
+
+def local_rigs():   # hashrate medio que a PROPRIA rig informou (historico do bot) nas ultimas 24 h, em H/s, por nome de worker
+    out = {}; cnt = {}
+    try:
+        lim = time.time() - 86400
+        for l in open("/home/user/central/hist.jsonl"):
+            try: r = json.loads(l)
+            except Exception: continue
+            if r.get("t", 0) < lim: continue
+            for k in ("m1", "m2", "m3"):
+                m = r.get(k) or {}
+                if str(m.get("algo", "")).lower() == "keryxhash":
+                    out[r["rig"]] = out.get(r["rig"], 0) + float(m.get("khs", 0)) * 1000; cnt[r["rig"]] = cnt.get(r["rig"], 0) + 1
+    except Exception:
+        return {}
+    return out, cnt
+
+def local_medio():
+    try:
+        o, c = local_rigs()
+    except Exception:
+        return {}
+    return {k: o[k] / c[k] for k in o if c.get(k)}
+
+def enviar(t):
+    try:
+        import notifica; notifica.enviar(t)
+    except Exception as e:
+        print("sem envio:", type(e).__name__)
+
+def main(a):
+    if "--instala" in a:
+        d = "/etc/systemd/system/"
+        open(d + "pool-krx.service", "w").write("[Unit]\nDescription=KRX pool tracker\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /home/user/pool_krx.py\n")
+        open(d + "pool-krx.timer", "w").write("[Unit]\nDescription=KRX pool tracker\n[Timer]\nOnCalendar=*:0/30\nPersistent=true\n[Install]\nWantedBy=timers.target\n")
+        os.system("systemctl daemon-reload && systemctl enable --now pool-krx.timer"); print("timer ok"); return 0
+    s = coletar()
+    if "--texto" in a:
+        print(texto(s, None)); return 0
+    os.makedirs(os.path.dirname(H_F), exist_ok=True)
+    open(H_F, "a").write(json.dumps(s) + "\n")
+    try: est = json.load(open(S_F))
+    except Exception: est = {}
+    lt = time.localtime(time.time() - 3 * 3600)   # America/Sao_Paulo
+    dia = time.strftime("%Y-%m-%d", lt)
+    h = hist()
+    # queda de rendimento: compara o rendimento de agora com a mediana das amostras de 1 a 7 dias atras (1 por dia)
+    ant = [rend(x) for x in h if 86400 < s["t"] - x["t"] <= 7 * 86400 and x["t"] % 48 < 1 or False]
+    ant = [rend(x) for i, x in enumerate(h) if 86400 < s["t"] - x["t"] <= 7 * 86400][::48]
+    ant = [v for v in ant if v > 0]
+    if len(ant) >= 3 and rend(s) > 0:
+        med = statistics.median(ant)
+        if rend(s) < med * (1 - QUEDA) and time.time() - est.get("av_queda", 0) > 6 * 3600:
+            est["av_queda"] = time.time()
+            enviar("\u26a0\ufe0f KRX: o rendimento por MH/s ca\u00edu %.0f%% (agora %.3f, normal ~%.3f KRX por MH/s por dia). Pode ser mudan\u00e7a na recompensa/dificuldade da pool ou rejeitos. Veja /pool." % (100 * (1 - rend(s) / med), rend(s), med))
+    if (lt.tm_hour, lt.tm_min) >= (23, 5) and est.get("dia") != dia:
+        est["dia"] = dia
+        enviar(texto(s, local_medio()))
+    json.dump(est, open(S_F, "w"))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
