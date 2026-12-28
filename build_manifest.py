@@ -23,11 +23,12 @@ DS = "diag_seq.txt"
 dseq = int(open(DS).read().strip()) if os.path.exists(DS) else 0
 if "--diag" in sys.argv:
     dseq += 1; open(DS, "w").write(str(dseq))
+_args = list(sys.argv)
 sys.argv = [a for a in sys.argv if not a.startswith("--")]
 for r in roles.values():
     for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])
 import subprocess
 seq = int(sys.argv[1]); v = "v%d" % seq
-json.dump({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles}, open("manifest.json", "w"), indent=1)
+json.dump(dict({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles}, **({"diag_modo": "completo"} if "--completo" in _args else {})) , open("manifest.json", "w"), indent=1)
 subprocess.check_call(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", "/home/claude/.signing/priv.pem", "-in", "manifest.json", "-out", "manifest.sig"])
 print("manifest", v, "assinado")

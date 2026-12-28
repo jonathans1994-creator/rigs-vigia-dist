@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Diagnostico SOMENTE LEITURA da rig. Comandos fixos (nenhum vem do GitHub), saida mascarada, manda ao Telegram via notifica.
 # Nunca mostra carteira, senha, token, hash de farm nem o conteudo do rig.conf/wallet.conf (so chaves MINER* e *_ALGO).
-#   rig_diag.py        manda ao Telegram        rig_diag.py --dry   so imprime
+#   rig_diag.py        resumo CURTO ao Telegram   rig_diag.py --completo  relatorio detalhado   rig_diag.py --dry   so imprime
 import glob, os, re, shutil, socket, subprocess, sys, time, json
 sys.path.insert(0, "/home/user")
 LOCK = "/tmp/rig_diag.lock"
@@ -100,6 +100,83 @@ def coletar():
         L.append("log %s: %d linhas com erro/rejeito nas \u00faltimas ~50 \u00b7 \u00faltima: %s" % (os.path.basename(p), er, ult))
     return mask("\n".join(L))[:3800]
 
+def _stat():
+    """(algo, hashrate texto, aceitos) do last_stat.json do Hive; so leitura."""
+    try:
+        if time.time() - os.path.getmtime("/run/hive/last_stat.json") > 600:
+            return None
+        d = json.load(open("/run/hive/last_stat.json"))
+        m = (d.get("params", d) or {}).get("miner_stats") or {}
+        hs = m.get("hs") or []
+        tot = sum(float(x) for x in hs if isinstance(x, (int, float))) if isinstance(hs, list) else float(hs or 0)
+        un = str(m.get("hs_units") or "")
+        ar = m.get("ar") or [0, 0]
+        return str(m.get("algo") or "?"), tot, un, int(ar[0] or 0)
+    except Exception:
+        return None
+
+def _fmt_hash(tot, un):
+    u = {"khs": 1e3, "mhs": 1e6, "ghs": 1e9, "hs": 1.0}.get(un, 1.0)
+    h = tot * (u if un else 1.0)
+    for lim, nome in ((1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s")):
+        if h >= lim:
+            return "%.2f %s" % (h / lim, nome)
+    return "%.0f H/s" % h
+
+def curto():
+    """Resumo curto e visual (o padrao). O detalhado continua em coletar() (--completo)."""
+    host = socket.gethostname()
+    avisos, graves = [], []
+    st = _stat()
+    rod = run(["sh", "-c", "pgrep -c -f 'xmrig|SRBMiner|fckhash|wildrig|fl4shminer|lolMiner|t-rex|bzminer' || true"])
+    if st is None or rod in ("", "0"):
+        graves.append("Minerador sem leitura ou parado")
+        mine = "\u26cf sem leitura"
+    else:
+        mine = "\u26cf %s \u00b7 %s \u00b7 %d aceitos" % (st[0], _fmt_hash(st[1], st[2]), st[3])
+        if st[1] <= 0:
+            graves.append("Hashrate zerado")
+    du = shutil.disk_usage("/")
+    pct = 100 * du.used // du.total
+    livre = du.free / 1e9
+    disco = "\U0001F4BE Disco %d%% (%.1f GB livres)" % (pct, livre)
+    if pct >= 95 or livre < 1:
+        graves.append("Disco quase cheio")
+    elif pct >= 85 or livre < 2.5:
+        avisos.append("Disco ficando cheio")
+    fl = [x.split()[0] for x in run(["systemctl", "--failed", "--no-legend", "--plain"]).splitlines() if x.split()]
+    ignorar = ("networkd-dispatcher.service", "wpa_supplicant@wlan0.service")
+    fl2 = [f for f in fl if f not in ignorar]
+    if fl2:
+        avisos.append("Servi\u00e7o com falha: " + ", ".join(f.replace(".service", "") for f in fl2[:3]))
+    vig = [s for s in ("vigia-cpu", "vigia-extra") if run(["systemctl", "show", "-p", "LoadState", "--value", s]) == "loaded"]
+    if any(run(["systemctl", "is-active", s]) != "active" for s in vig):
+        graves.append("Vigia parado")
+    xid = run(["sh", "-c", "dmesg 2>/dev/null | grep -c 'NVRM: Xid'"])
+    if xid and xid != "0":
+        avisos.append("Erros Xid da GPU no hist\u00f3rico: %s" % xid)
+    temp = ""
+    if shutil.which("nvidia-smi"):
+        t = [int(x) for x in run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], 20).split() if x.isdigit()]
+        if t:
+            temp = "\U0001F321 GPU at\u00e9 %d \u00b0C" % max(t)
+            if max(t) >= 85:
+                avisos.append("GPU quente")
+    api = run(["curl", "-s", "-o", "/dev/null", "-m", "8", "-w", "%{http_code}", "http://api.hiveos.farm/"], 12)
+    ag = run(["systemctl", "is-active", "hive"]) or run(["systemctl", "is-active", "hive-agent"])
+    hive = "\U0001F310 Hive: " + ("conectado" if api not in ("", "000") else "sem conex\u00e3o com os servidores (a rig segue minerando)")
+    if api in ("", "000"):
+        avisos.append("Hive fora do alcance")
+    ic = "\U0001F534" if graves else ("\U0001F7E1" if avisos else "\U0001F7E2")
+    tit = "Precisa de aten\u00e7\u00e3o" if graves else ("Aten\u00e7\u00e3o" if avisos else "Tudo certo")
+    L = ["%s %s \u00b7 %s" % (ic, host, tit), mine, disco] + ([temp] if temp else []) + [hive]
+    for x in graves:
+        L.append("\U0001F6A8 " + x)
+    for x in avisos:
+        L.append("\u26a0\ufe0f " + x)
+    L.append("\U0001F551 %s" % time.strftime("%d/%m %H:%M"))
+    return mask("\n".join(L))[:900]
+
 def main(argv):
     try:
         if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 300:
@@ -107,7 +184,7 @@ def main(argv):
         open(LOCK, "w").write(str(os.getpid()))
     except Exception:
         pass
-    txt = coletar()
+    txt = coletar() if "--completo" in argv else curto()
     if "--dry" in argv:
         print(txt); return 0
     try:
