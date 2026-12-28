@@ -38,9 +38,9 @@ def enviar(dados, nome, legenda, tok, chat):
 if __name__ == "__main__":
     dados, n, red = montar(); nome = "scripts_%s_%s.tar.gz" % (socket.gethostname(), time.strftime("%Y%m%d"))
     if os.environ.get("BK_DRY"): open("/tmp/" + nome, "wb").write(dados); print("dry", n, "arquivos", red, "trechos redigidos", len(dados), "bytes"); sys.exit(0)
-    e = lerenv(); tok = e.get("CENTRAL_TOKEN") or e.get("TELEGRAM_TOKEN")
+    e = lerenv(); tok = e.get("CENTRAL_TOKEN") or e.get("TELEGRAM_TOKEN") or e.get("TG_TOKEN")
     try: chat = open(H + "/cpu_chat_id.txt").read().strip()
-    except Exception: chat = e.get("TELEGRAM_CHAT_ID", "")
+    except Exception: chat = e.get("TELEGRAM_CHAT_ID", "") or e.get("TG_CHAT", "")
     if not tok or not chat: print("sem token/chat; nada enviado"); sys.exit(1)
     ok = enviar(dados, nome, "Cópia dos scripts de %s: %d arquivos, %d trechos sensíveis removidos. Sem senhas, tokens ou carteiras." % (socket.gethostname(), n, red), tok, chat)
     print("enviado" if ok else "falhou"); sys.exit(0 if ok else 1)
