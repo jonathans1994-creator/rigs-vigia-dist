@@ -238,6 +238,37 @@ def enviar(m, fila):
             break
     del fila[:-20]
 
+
+# ---- aviso de disco cheio (so avisa; nao apaga nada) ----
+DISCO_AVISO, DISCO_CRIT, DISCO_REARMA, DISCO_REPETE = 85, 95, 80, 24 * 3600
+_disco = {"t": 0, "ult": 0, "nivel": 0}
+
+def disco_msg(agora):
+    """Mensagem se o disco (/) passou de 85% (a cada 24 h; 95% = urgente); None caso contrario. Checa no maximo 1x por 10 min."""
+    if agora - _disco["t"] < 600:
+        return None
+    _disco["t"] = agora
+    try:
+        s = os.statvfs("/")
+        uso = 100.0 * (1 - float(s.f_bavail) / float(s.f_blocks))
+        livre = s.f_bavail * s.f_frsize / 1e9
+    except Exception:
+        return None
+    if uso < DISCO_REARMA:
+        _disco["nivel"] = 0
+        return None
+    nivel = 2 if uso >= DISCO_CRIT else (1 if uso >= DISCO_AVISO else 0)
+    if nivel == 0:
+        return None
+    if nivel > _disco["nivel"] or agora - _disco["ult"] > DISCO_REPETE:
+        _disco["nivel"] = nivel
+        _disco["ult"] = agora
+        return ("%s Disco da rig com %d%% usado (%.1f GB livres). %sNao apaguei nada; "
+                "se continuar subindo, me chame para limpar logs e mineradores antigos."
+                % ("\U0001F534" if nivel == 2 else "\u26A0\uFE0F", round(uso),
+                   livre, "Quase cheio: a rig pode travar. " if nivel == 2 else ""))
+    return None
+
 def main():
     v = V(); fila = []; resumo_dia = None
     try:
@@ -263,6 +294,9 @@ def main():
                 pass
         log = log_minerador() if (st and st["tot"] < 100) else None
         v.passo(st, agora, rede_ok(), msgs, acoes, log)
+        dm = disco_msg(agora)
+        if dm:
+            msgs.append(dm)
         for a in acoes:
             if a.startswith("REBOOT:"):
                 mot = a[7:]
