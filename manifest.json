@@ -1,6 +1,6 @@
 {
- "versao": "v16",
- "seq": 16,
+ "versao": "v17",
+ "seq": 17,
  "diag_seq": 1,
  "roles": {
   "cpu": [
@@ -19,6 +19,11 @@
     "src": "files/backup_config.py",
     "dst": "/home/user/backup_config.py",
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
+   },
+   {
+    "src": "files/rig_diag.py",
+    "dst": "/home/user/rig_diag.py",
+    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
    },
    {
     "src": "files/cpu_switcher.py",
@@ -44,6 +49,11 @@
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    },
    {
+    "src": "files/rig_diag.py",
+    "dst": "/home/user/rig_diag.py",
+    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
+   },
+   {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
     "sha256": "ca34c41fbff33e1c47c59795212d9469fb1994cb48237102b34e0b2727dcdf00"
@@ -60,6 +70,11 @@
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
     "sha256": "ffb340271d2a4ec858ead38a62ef47f652549eb0d068f8d4ec3507538e05cee5"
+   },
+   {
+    "src": "files/rig_diag.py",
+    "dst": "/home/user/rig_diag.py",
+    "sha256": "a4e8a3dffaa6bd001114a91b9b7a97cb7e31be46c644d2719f237f1f22bfbca8"
    }
   ]
  }
