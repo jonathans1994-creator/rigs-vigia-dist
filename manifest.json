@@ -1,6 +1,6 @@
 {
- "versao": "v31",
- "seq": 31,
+ "versao": "v32",
+ "seq": 32,
  "diag_seq": 1,
  "roles": {
   "cpu": [
@@ -34,11 +34,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
-   },
-   {
-    "src": "files/hive_mirror.py",
-    "dst": "/home/user/hive_mirror.py",
-    "sha256": "d5f0ed4fe1cb04c52612335e273b8d7ba6848e5cb5ad638d1e4667a7a9906041"
    }
   ],
   "bancada": [
@@ -72,11 +67,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
-   },
-   {
-    "src": "files/hive_mirror.py",
-    "dst": "/home/user/hive_mirror.py",
-    "sha256": "d5f0ed4fe1cb04c52612335e273b8d7ba6848e5cb5ad638d1e4667a7a9906041"
    }
   ],
   "main": [
@@ -105,11 +95,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
-   },
-   {
-    "src": "files/hive_mirror.py",
-    "dst": "/home/user/hive_mirror.py",
-    "sha256": "d5f0ed4fe1cb04c52612335e273b8d7ba6848e5cb5ad638d1e4667a7a9906041"
    }
   ]
  }
