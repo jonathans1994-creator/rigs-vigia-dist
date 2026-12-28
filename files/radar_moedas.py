@@ -26,7 +26,7 @@ CONHECIDOS = {
 
 
 def buscar():
-    req = urllib.request.Request(API, headers={"Authorization": "Token " + os.environ.get("WTM_TOKEN", "")})
+    req = urllib.request.Request(API, headers={"Authorization": "Token " + os.environ.get("WTM_TOKEN", ""), "User-Agent": "curl/8.5.0", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         d = json.load(r)
     if not isinstance(d, list) or not d:
