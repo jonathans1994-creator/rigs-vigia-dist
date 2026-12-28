@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Radar de moedas novas (so avisa no Telegram; nao muda nada nas rigs).
+Roda 1x por dia na Rig 1: 1 consulta a lista de moedas do WhatToMine (limite da API: 3000/mes).
+- 1a execucao: so memoriza as moedas que ja existem (sem avisar).
+- depois: avisa quando aparece moeda NOVA (fora de teste/atrasada) e diz se algum minerador seu ja roda o algoritmo.
+Uso: radar_moedas.py [--teste]   (--teste so imprime, nao avisa nem grava)"""
+import json, os, sys, time, urllib.request
+
+PASTA = os.environ.get("RADAR_DIR", "/home/user")
+ARQ = os.path.join(PASTA, "radar_moedas.json")
+API = "https://whattomine.com/api/v1/coins"
+sys.path.insert(0, PASTA)
+
+# algoritmo (nome no WhatToMine) -> quem ja minera / suporta nas suas rigs
+CONHECIDOS = {
+    "RandomX": "xmrig (CPU de todas as rigs)",
+    "MoneroRandomX": "xmrig (CPU de todas as rigs)",
+    "KeryxHashH6": "supr / fckhash (3070, 3060 Ti)",
+    "Pearl": "fl4shminer / SRBMiner (PRL)",
+    "Blake3": "SRBMiner",
+    "Blake3DCR": "SRBMiner (RX 580 / 3070)",
+    "ProgPowZ": "WildRig / SRBMiner",
+    "QPoW": "WildRig (QUAN na RX 580)",
+    "Xelis": "SRBMiner (Xelis nas CPUs)",
+}
+
+
+def buscar():
+    req = urllib.request.Request(API, headers={"Authorization": "Token " + os.environ.get("WTM_TOKEN", "")})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        d = json.load(r)
+    if not isinstance(d, list) or not d:
+        raise RuntimeError("resposta inesperada")
+    return d
+
+
+def fmt_mc(v):
+    try:
+        v = float(v)
+    except Exception:
+        return "?"
+    return ("US$ %.1f mi" % (v / 1e6)) if v >= 1e6 else ("US$ %.0f mil" % (v / 1e3))
+
+
+def main(argv):
+    teste = "--teste" in argv
+    try:
+        moedas = buscar()
+    except Exception as e:
+        print("radar: falha ao consultar (%s)" % type(e).__name__)
+        return 1
+    atual = {str(c["id"]): {"tag": c.get("tag"), "algo": c.get("algorithm")} for c in moedas if c.get("id") is not None}
+    try:
+        antigo = json.load(open(ARQ))
+    except Exception:
+        antigo = None
+    if antigo is None:
+        print("radar: primeira execucao, memorizei %d moedas" % len(atual))
+        if not teste:
+            json.dump({"vistas": atual, "t": int(time.time())}, open(ARQ, "w"))  # (tudo o que existe hoje conta como "ja visto")
+        return 0
+    vistas = antigo.get("vistas", {})
+    novas = [c for c in moedas if str(c.get("id")) not in vistas]
+    avisar = [c for c in novas if not c.get("testing") and not c.get("lagging")]
+    linhas = []
+    for c in avisar[:8]:
+        algo = c.get("algorithm") or "?"
+        suporte = CONHECIDOS.get(algo)
+        linhas.append("- %s (%s) · algoritmo %s · valor de mercado %s · %s"
+                      % (c.get("name") or c.get("tag"), c.get("tag"), algo, fmt_mc(c.get("market_cap")),
+                         ("seus mineradores ja rodam: " + suporte) if suporte else "nenhum minerador seu roda esse algoritmo ainda"))
+    if linhas:
+        msg = "\U0001F50E Moeda nova no WhatToMine:\n" + "\n".join(linhas) + "\nSo aviso; nao mexi em nada. Se quiser, comparo o rendimento nas suas placas."
+        print(msg)
+        if not teste:
+            try:
+                import notifica
+                notifica.enviar(msg)
+            except Exception as e:
+                print("sem envio:", type(e).__name__)
+                return 1  # nao grava: tenta de novo amanha
+    else:
+        print("radar: sem moeda nova (%d no total)" % len(atual))
+    if not teste:
+        vistas.update({k: v for k, v in atual.items() if k not in {str(c.get("id")) for c in moedas if c.get("testing") or c.get("lagging")}})
+        json.dump({"vistas": vistas, "t": int(time.time())}, open(ARQ, "w"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
