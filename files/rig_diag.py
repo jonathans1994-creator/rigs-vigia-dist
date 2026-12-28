@@ -6,8 +6,11 @@ import glob, os, re, shutil, socket, subprocess, sys, time, json
 sys.path.insert(0, "/home/user")
 LOCK = "/tmp/rig_diag.lock"
 
+SENS = r"(passwd|password|pass|pwd|secret|token|api[_-]?key|rig_id|farm_hash|hash_id|wallet|address|user|login|key)"
+
 def mask(s):
-    s = re.sub(r"\d{8,}:[A-Za-z0-9_-]{30,}", "<tok>", str(s))
+    s = re.sub(r'(?i)(["\']?' + SENS + r'["\']?\s*[:=]\s*)(["\']?)[^"\'\s,}]+', r"\1\3<oculto>", str(s))
+    s = re.sub(r"\d{8,}:[A-Za-z0-9_-]{30,}", "<tok>", s)
     s = re.sub(r"-100\d{6,}", "<chat>", s)
     return re.sub(r"[A-Za-z0-9_:.+=/\-]{28,}", lambda m: m.group(0) if re.search(r"\.(service|timer|socket|mount)$", m.group(0)) and re.fullmatch(r"[a-z0-9@_.-]+", m.group(0)) else "<x>", s)
 
@@ -82,10 +85,9 @@ def coletar():
     ts = [x for x in cauda("/var/log/hive-agent.log", 3000).splitlines() if x.strip()]
     L.append("agente Hive: %s \u00b7 %d linhas de erro nas \u00faltimas ~20 KB" % (
         run(["systemctl", "is-active", "hive"]) or run(["systemctl", "is-active", "hive-agent"]) or "?", len(ar)))
-    for x in ar[-3:]:
-        L.append("  hive-agent: " + mask(x)[:150])
-    if ts:
-        L.append("  \u00faltima linha do agente: " + mask(ts[-1])[:110])
+    for x in ar[-3:]:   # so o tipo do erro, sem o conteudo da linha (que pode ter credenciais)
+        k = re.search(r"(bad response|timeout|refused|resolve|error|fail)", x, re.I)
+        L.append("  hive-agent: erro do tipo '%s'" % (k.group(1).lower() if k else "?"))
     for h in ("api.hiveos.farm", "paris.hiveos.farm", "amster.hiveos.farm"):
         code = run(["curl", "-s", "-o", "/dev/null", "-m", "8", "-w", "%{http_code}", "http://" + h + "/"], 12)
         L.append("  rede Hive %s: HTTP %s" % (h.split(".")[0], code or "sem resposta"))
