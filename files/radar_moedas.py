@@ -28,8 +28,13 @@ CONHECIDOS = {
 # Outras fontes (so avisam quando surge um item NOVO; a 1a leitura so memoriza). nome -> (url, regex do item, link base)
 FONTES = {
     "hashrate.no (moedas)": ("https://hashrate.no/coins", r"href=.[/]coins/([A-Za-z0-9._-]{2,20})", "https://hashrate.no/coins/"),
-    # julianocaju: adicionar aqui o site e a aba de tutoriais quando o endereco estiver confirmado
+    # Juliano Caju: pagina unica de "Mineracao e Informacoes Tecnicas" (moedas, pools, flightsheets) + menu de tutoriais.
+    # Aviso = link NOVO na pagina (moeda/tutorial novo). Ignora arquivos estaticos (css/js/imagens/feeds).
+    "Juliano Caju (tutoriais)": ("https://www.julianocaju.com.br/tutoriais/", r"href=.?(https?://[^\"'\s>#]+)", ""),
 }
+
+
+IGNORA = __import__("re").compile(r"\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|xml|json)(\?|$)|wp-(content|includes|json)|/feed|xmlrpc|gmpg\.org|w\.org|googleapis|gstatic|google-analytics|googletagmanager", 0)
 
 
 def pagina(url):
@@ -44,7 +49,7 @@ def novos_das_fontes(estado, teste):
     avisos, novo = [], dict(estado)
     for nome, (url, rx, base) in FONTES.items():
         try:
-            itens = sorted(set(re.findall(rx, pagina(url))))
+            itens = sorted(set(i.rstrip("/") for i in re.findall(rx, pagina(url)) if not IGNORA.search(i)))
         except Exception as e:
             print("radar: fonte %s falhou (%s)" % (nome, type(e).__name__))
             continue
@@ -54,7 +59,7 @@ def novos_das_fontes(estado, teste):
         antes = estado.get(nome)
         if antes is not None:
             for it in [i for i in itens if i not in set(antes)][:8]:
-                avisos.append("- %s: %s (%s%s)" % (nome, it, base, it))
+                avisos.append(("- %s: %s (%s%s)" % (nome, it, base, it)) if base else ("- %s: novo link %s" % (nome, it)))
         novo[nome] = sorted(set(antes or []) | set(itens))
     return avisos, novo
 
@@ -105,7 +110,7 @@ def main(argv):
                       % (c.get("name") or c.get("tag"), c.get("tag"), algo, fmt_mc(c.get("market_cap")),
                          ("seus mineradores ja rodam: " + suporte) if suporte else "nenhum minerador seu roda esse algoritmo ainda"))
     if linhas or fontes_av:
-        msg = "\U0001F50E Moeda nova detectada:\n" + "\n".join((["WhatToMine:"] + linhas) if linhas else []) + ("\n" if linhas and fontes_av else "") + "\n".join(fontes_av) + "\nSo aviso; nao mexi em nada. Se quiser, comparo o rendimento nas suas placas."
+        msg = "\U0001F50E Novidade no radar de moedas:\n" + "\n".join((["WhatToMine:"] + linhas) if linhas else []) + ("\n" if linhas and fontes_av else "") + "\n".join(fontes_av) + "\nSo aviso; nao mexi em nada. Se quiser, comparo o rendimento nas suas placas."
         print(msg)
         if not teste:
             try:
