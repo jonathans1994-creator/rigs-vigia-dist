@@ -187,6 +187,12 @@ def main():
             hive_mirror.passo()
         except Exception:
             pass
+        try:
+            if os.path.exists("/home/user/central_bot.py"):
+                import prl_registro
+                prl_registro.passo()
+        except Exception:
+            pass
         time.sleep(60)
 
 if __name__ == "__main__":

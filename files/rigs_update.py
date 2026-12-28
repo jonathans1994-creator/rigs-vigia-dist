@@ -17,7 +17,7 @@ PUB = "/home/user/rigs_pub.pem"      # chave publica fixada na rig (NAO vem do G
 PERMITIDO = {"/home/user/vigia_cpu.py": "vigia-cpu", "/home/user/vigia_extra.py": "vigia-extra",
              "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None,
              "/home/user/cpu_switcher.py": None, "/home/user/rig_diag.py": None,
-             "/home/user/vigia_versoes.py": None, "/home/user/feed_gate.py": None, "/home/user/hive_mirror.py": None}
+             "/home/user/vigia_versoes.py": None, "/home/user/feed_gate.py": None, "/home/user/hive_mirror.py": None, "/home/user/prl_registro.py": None}
 SERVICOS = {"vigia-cpu", "vigia-extra"}
 
 def log(m):
