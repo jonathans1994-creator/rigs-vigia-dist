@@ -75,6 +75,21 @@ def coletar():
     fl = run(["systemctl", "--failed", "--no-legend", "--plain"]).splitlines()
     if fl:
         L.append("\u26a0\ufe0f falhando: " + ", ".join(x.split()[0] for x in fl[:5]))
+    # agente do Hive: so leitura (ultimas linhas que nao sao "OK", e se os servidores do Hive respondem daqui)
+    ag = cauda("/var/log/hive-agent.log", 20000).splitlines()
+    ag = [x for x in ag if "\"command\":\"OK\"" not in x]
+    ar = [x for x in ag if re.search(r"error|fail|bad response|timeout|refused|resolve", x, re.I)]
+    ts = [x for x in cauda("/var/log/hive-agent.log", 3000).splitlines() if x.strip()]
+    L.append("agente Hive: %s \u00b7 %d linhas de erro nas \u00faltimas ~20 KB" % (
+        run(["systemctl", "is-active", "hive"]) or run(["systemctl", "is-active", "hive-agent"]) or "?", len(ar)))
+    for x in ar[-3:]:
+        L.append("  hive-agent: " + mask(x)[:150])
+    if ts:
+        L.append("  \u00faltima linha do agente: " + mask(ts[-1])[:110])
+    for h in ("api.hiveos.farm", "paris.hiveos.farm", "amster.hiveos.farm"):
+        code = run(["curl", "-s", "-o", "/dev/null", "-m", "8", "-w", "%{http_code}", "http://" + h + "/"], 12)
+        L.append("  rede Hive %s: HTTP %s" % (h.split(".")[0], code or "sem resposta"))
+    L.append("  internet geral: HTTP %s" % (run(["curl", "-s", "-o", "/dev/null", "-m", "8", "-w", "%{http_code}", "https://github.com/"], 12) or "sem resposta"))
     logs = sorted(glob.glob("/var/log/miner/*/*.log"), key=lambda p: -os.path.getmtime(p) if os.path.exists(p) else 0)[:4]
     for p in logs:
         if time.time() - os.path.getmtime(p) > 3600:
