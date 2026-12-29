@@ -371,7 +371,7 @@ def main():
     if agora() - est.get("ultima_troca", 0) < minimo: log("margem ok mas ainda dentro do intervalo minimo entre trocas"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
     ganho = sc[melhor] / sc[atual] - 1
-    troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho > 0 else "diferença pequena, prefiro a de prioridade maior", est)
+    troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido (diferença menor que 2%%); volto para a de prioridade maior", est)
     return 0
 
 def trava():

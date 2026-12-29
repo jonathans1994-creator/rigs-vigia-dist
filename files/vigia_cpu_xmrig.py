@@ -183,7 +183,7 @@ class V:
         s.acc_ant = acc
         if tot > 100 and agora - getattr(s, "acc_t", agora) > 2700 and agora - getattr(s, "av_acc", 0) > 6 * 3600:
             s.av_acc = agora
-            msgs.append("\u26A0\uFE0F Sem nenhum share aceito h\u00e1 %d min, apesar de ter hash (%s). Pode estar minerando sem pagar." % ((agora - s.acc_t) // 60, fm(tot)))
+            msgs.append("\u26A0\uFE0F Sem nenhum share aceito h\u00e1 %d min, apesar de ter hash (%s). Pode estar minerando sem pagar." % ((agora - s.acc_t) // 60, "%.2f kH/s" % (tot / 1000)))
         # --- resumo do dia
         dia = time.strftime("%Y%m%d", time.localtime(agora))
         if s.dia != dia:
