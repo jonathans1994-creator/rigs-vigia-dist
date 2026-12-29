@@ -75,7 +75,8 @@ def ativo(svc):
     return subprocess.run(["systemctl", "is-active", svc], capture_output=True, text=True).stdout.strip() == "active"
 
 def reiniciar(svc):
-    subprocess.run(["systemctl", "restart", svc], timeout=60)
+    try: subprocess.run(["systemctl", "restart", svc], timeout=int(os.environ.get("RU_TIMEOUT", "180")))   # pendrive lento demora
+    except subprocess.TimeoutExpired: pass   # confere pelo estado do servico logo abaixo
     time.sleep(int(os.environ.get("RU_ESPERA", "20")))   # espera o servico firmar antes de conferir
     return ativo(svc)
 
@@ -92,6 +93,13 @@ def main(argv):
         man_b = baixar("manifest.json"); sig_b = baixar("manifest.sig")
     except Exception as e:
         log("manifesto indisponivel: %s" % type(e).__name__); return 0
+    if not verificar(man_b, sig_b):
+        # o cache do GitHub pode entregar manifesto e assinatura de momentos diferentes (logo apos um push): espera e tenta 1 vez
+        try:
+            time.sleep(int(os.environ.get("RU_RETRY", "45")))
+            man_b = baixar("manifest.json"); sig_b = baixar("manifest.sig")
+        except Exception as e:
+            log("manifesto indisponivel na segunda tentativa: %s" % type(e).__name__); return 0
     if not verificar(man_b, sig_b):
         log("ASSINATURA INVALIDA")
         if time.time() - est.get("av_assin", 0) > 86400:
@@ -168,7 +176,8 @@ def main(argv):
             if os.path.exists(b):
                 shutil.copy2(b, a["dst"])
         for svc in sorted({a["restart"] for a in feitos if a.get("restart")}):
-            subprocess.run(["systemctl", "restart", svc], timeout=60)
+            try: subprocess.run(["systemctl", "restart", svc], timeout=int(os.environ.get("RU_TIMEOUT", "180")))
+            except Exception: pass   # rollback nunca derruba o atualizador
         est["ruim"] = {"versao": man.get("versao"), "ts": time.time()}; salvar(est)
         aviso("⚠️ Atualização do vigia (%s) falhou e voltei ao anterior: %s." % (man.get("versao"), e))
         return 1
