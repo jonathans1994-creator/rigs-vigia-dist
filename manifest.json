@@ -1,6 +1,6 @@
 {
- "versao": "v43",
- "seq": 43,
+ "versao": "v44",
+ "seq": 44,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -8,7 +8,7 @@
     "src": "files/vigia_cpu_xmrig.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "bd55c8afb9e27e817f09ca5ae393a7380f4ef2752e666607fb22bfd4a3a802af"
+    "sha256": "4fdda2d68ef7599d7b3a39ff1931ae1671b2892da4f3c779b73a3ee2d7bd8d9e"
    },
    {
     "src": "files/rigs_update.py",
@@ -41,7 +41,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "572def5c4402ab92e5ecf746205d0b3a73b4a91186eb1bf80025bb76d6f0da2f"
+    "sha256": "1f43c1baade540c4f51c8ee8cea6e2baea1fbc8f8ccd05c0dbfe0cd0e45a98f0"
    },
    {
     "src": "files/rigs_update.py",
