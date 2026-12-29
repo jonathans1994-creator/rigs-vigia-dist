@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -25,6 +25,7 @@ COINS = {
     "xel": {"id": "459-xel-xelishashv3", "url": "xel-br.kryptex.network:7019", "urls": ["xel-br.kryptex.network:7019"], "nome": "Xelis (XEL)", "taxa": 0.015, "prio": 2,
             "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
+SAIDA_XELIS_PCT = 0.07       # v14: XMR/Tari precisam render 7% a mais que o Xelis para sair dele
 MARGEM_MIN = 0.20          # piso: vale mais que o valor salvo em cpu_sw.json (as rigs ja tem 0.15 gravado)
 MIN_TROCA_MIN = 10800      # piso: 3 h entre trocas de moeda (cada troca custa alguns minutos de hash)
 RIG = P("RIG_CONF", "/hive-config/rig.conf")
@@ -316,7 +317,7 @@ def escolhe(atual, sc, livres, cfg):
     p2 = {c: v for c, v in livres.items() if prio(c) > 1}
     mb = max(p1, key=p1.get) if p1 else None
     if prio(atual) > 1:                      # esta no Xelis (ou similar)
-        if mb and p1[mb] >= sc[atual] * (1 - saida): return mb
+        if mb and p1[mb] >= sc[atual] * (1 + SAIDA_XELIS_PCT): return mb   # so sai do Xelis se as outras pagam de verdade mais (v14)
         return atual
     # esta em XMR/Tari
     if mb and mb != atual and p1[mb] >= sc[atual] * (1 + m): return mb
@@ -364,6 +365,14 @@ def main():
     livres = {c: v for c, v in sc.items() if ruins.get(c, 0) < agora()}
     log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s" % atual)
     est["ultimo_score"] = {c: v for c, v in sc.items()}; jsave(EST, est)
+    hist = est.setdefault("hist", {})                      # v14: decide pela media das ultimas 6 medidas (evita trocar por oscilacao)
+    for c, v in sc.items():
+        l = hist.setdefault(c, []); l.append(v); del l[:-6]
+    jsave(EST, est)
+    if any(len(hist[c]) < 3 for c in sc): log("juntando medidas para a media (minimo 3)"); return 0
+    scm = {c: sum(hist[c]) / len(hist[c]) for c in sc}
+    livres = {c: scm[c] for c in livres}
+    sc = scm
     melhor = escolhe(atual, sc, livres, cfg)
     if melhor == atual: return 0
     log("candidata: %s" % melhor)
