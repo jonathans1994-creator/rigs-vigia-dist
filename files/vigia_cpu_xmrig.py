@@ -93,6 +93,17 @@ def ler():
     except Exception:
         return None
 
+def _com_moeda(d):
+    """junta a moeda atual e o rendimento esperado (BTC/dia, do trocador) ao status; o bot central soma a receita estimada"""
+    try:
+        e = json.load(open("/home/user/cpu_sw_estado.json"))
+        c = e.get("coin"); v = (e.get("ultimo_score") or {}).get(c)
+        if c and v and v > 0:
+            d["moeda"] = str(c)[:6]; d["btc_dia"] = float("%.4g" % v)
+    except Exception:
+        pass
+    return d
+
 def rede_ok():
     for ip in ("1.1.1.1", "8.8.8.8"):
         if subprocess.call(["ping", "-c1", "-W2", ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
@@ -338,7 +349,7 @@ def main():
         if st and agora - ult_st >= 300:
             ult_st = agora
             try:
-                notifica.status({k: (round(st[k], 1) if isinstance(st.get(k), float) else st[k]) for k in ("tot", "tot2", "acc", "rej", "temp", "up", "gt") if st.get(k) is not None})
+                notifica.status(_com_moeda({k: (round(st[k], 1) if isinstance(st.get(k), float) else st[k]) for k in ("tot", "tot2", "acc", "rej", "temp", "up", "gt") if st.get(k) is not None}))
             except Exception:
                 pass
         log = log_minerador() if (st and st["tot"] < 100) else None
