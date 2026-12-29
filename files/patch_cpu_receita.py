@@ -71,8 +71,9 @@ def bloco_cpu_rec(per):
 s = troca(s, A2, B2)
 
 # 3) mostra o bloco e o total geral no fim do montar
-A3 = '    return _r + ("\\n\\n" + _c if _c else "")\n'
-B3 = '''    try:
+A3 = '    _c = bloco_cpu_dia()\n    return _r + ("\\n\\n" + _c if _c else "")\n'
+B3 = '''    _c = bloco_cpu_dia()
+    try:
         _blk, _tc = bloco_cpu_rec(_PER)
         if _blk:
             _r += "\\n\\n" + _blk
@@ -85,7 +86,7 @@ B3 = '''    try:
                     virg("%.2f" % _ger), virg("%.2f" % _t["rec"]), virg("%.2f" % _tc), virg("%+.2f" % (_ger - _cu)))
     except Exception:
         pass
-''' + A3
+''' + '    return _r + ("\\n\\n" + _c if _c else "")\n'
 s = troca(s, A3, B3)
 
 # 4) guarda o periodo do relatorio
