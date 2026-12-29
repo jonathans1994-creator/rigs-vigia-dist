@@ -1,0 +1,18 @@
+{
+ "id": "001_espera_miner",
+ "descricao": "Trocador de GPU: espera ate 5 min pelo minerador, le o log e da no maximo 1 miner start",
+ "rigs": [
+  "1cd87b97f5cba440",
+  "1951cc2b86b546b4"
+ ],
+ "expira": "2027-02-28",
+ "alvo": "/home/user/switcher_krx_prl.py",
+ "ops": [
+  {
+   "tipo": "bloco",
+   "inicio": "def garantir_minerador(nome):",
+   "fim": "def hive_cmd(cmd):",
+   "novo": "ESPERA_MINER = 300  # segundos esperando o processo subir antes de qualquer miner start\n\ndef _log_miner(nome, n=8):\n    \"\"\"Ultimas linhas do log do minerador, sem tokens, para ficar no log do switcher.\"\"\"\n    import glob, re\n    d = {\"PRL\": \"fl4shminer\", \"KRX\": \"fckhash\"}[nome]\n    arqs = sorted(glob.glob(\"/var/log/miner/%s/*.log\" % d), key=os.path.getmtime)\n    if not arqs:\n        return [\"(sem log de %s)\" % d]\n    with open(arqs[-1], errors=\"replace\") as f:\n        ls = f.read().splitlines()[-n:]\n    out = []\n    for l in ls:\n        if re.search(r\"token|pass|wallet|bot[0-9]{6,}\", l, re.I):\n            continue\n        out.append(re.sub(r\"[A-Za-z0-9_:.-]{28,}\", \"<x>\", l)[:160])\n    return out\n\ndef garantir_minerador(nome):\n    proc = {\"PRL\": \"fl4shminer\", \"KRX\": \"fckhash|keryx-miner-supr\"}[nome]\n\n    def subiu(seg):\n        for _ in range(max(1, seg // 5)):\n            time.sleep(5)\n            if subprocess.run([\"pgrep\", \"-f\", proc], capture_output=True).returncode == 0:\n                return True\n        return False\n\n    if subiu(ESPERA_MINER):\n        return\n    logging.warning(\"Minerador %s nao subiu em %d s; leio o log antes de agir\", nome, ESPERA_MINER)\n    try:\n        for l in _log_miner(nome):\n            logging.warning(\"log %s: %s\", nome, l)\n    except Exception as e:\n        logging.warning(\"nao consegui ler o log de %s: %s\", nome, e)\n    logging.warning(\"Minerador %s: miner start (unico)\", nome)\n    hive_cmd(\"miner start\")\n    if subiu(ESPERA_MINER):\n        return\n    raise RuntimeError(\"Minerador %s nao subiu\" % nome)\n\n"
+  }
+ ]
+}

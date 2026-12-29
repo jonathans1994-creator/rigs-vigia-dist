@@ -1,6 +1,6 @@
 {
- "versao": "v49",
- "seq": 49,
+ "versao": "v50",
+ "seq": 50,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
+    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
    },
    {
     "src": "files/backup_config.py",
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
+    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
    },
    {
     "src": "files/backup_config.py",
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
+    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
    },
    {
     "src": "files/backup_config.py",
@@ -97,5 +97,18 @@
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
    }
   ]
- }
+ },
+ "patches": [
+  {
+   "id": "001_espera_miner",
+   "src": "rigs/patches/001_espera_miner.json",
+   "sha256": "1208cc7f0a0322d268919fd812879c6df77a4e1f65113b75ef8b5f41a5fff799",
+   "rigs": [
+    "1cd87b97f5cba440",
+    "1951cc2b86b546b4"
+   ],
+   "expira": 1803859140.0,
+   "descricao": "Trocador de GPU: espera ate 5 min pelo minerador, le o log e da no maximo 1 miner start"
+  }
+ ]
 }

@@ -5,6 +5,7 @@
 # do vigia (nunca o minerador), confere que subiu e volta ao arquivo anterior se falhar. Avisa no Telegram.
 #   rigs_update.py            aplica o que mudou      rigs_update.py --teste   so mostra
 #   rigs_update.py --versao   mostra a versao aplicada
+# v50: canal de PATCHES assinados (so trocas de texto exato em arquivos da lista PATCH_ALVOS; nunca codigo novo executavel nem comandos).
 import hashlib, json, os, shutil, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/home/user")
 BASE = os.environ.get("RU_BASE", "https://raw.githubusercontent.com/jonathans1994-creator/rigs-vigia-dist/main")
@@ -80,6 +81,159 @@ def reiniciar(svc):
     time.sleep(int(os.environ.get("RU_ESPERA", "20")))   # espera o servico firmar antes de conferir
     return ativo(svc)
 
+# ---------- v50: patches assinados (dados, nao codigo) ----------
+# Um patch e um JSON com trocas de TEXTO EXATO num arquivo da lista abaixo. Ele so vale se: (1) esta no manifesto assinado,
+# (2) o SHA-256 do JSON confere, (3) o nome desta rig esta na lista do patch, (4) nao expirou, (5) o texto antigo aparece
+# exatamente 1 vez, (6) o texto novo nao usa nada da lista proibida, (7) o arquivo novo compila. Depois reinicia so o servico
+# do alvo, confere que subiu e, se falhar, volta ao arquivo anterior. Nunca aplica com minerador carregando (<10 min).
+# Para parar tudo na hora: criar o arquivo /home/user/patch_off na rig.
+PATCH_ALVOS = {"/home/user/switcher_krx_prl.py": "switcher-krx-prl", "/home/user/central_bot.py": "central-bot",
+               "/home/user/pool_krx.py": None}
+PATCH_OFF = "/home/user/patch_off"
+PROIBIDO = ("eval(", "exec(", "__import__", "os.system", "os.popen", "import socket", "urllib", "requests", "http.client", "curl ",
+            "wget", "base64", "pickle", "marshal", "ctypes", "authorized_keys", "chmod", "rm -rf", "/dev/tcp", "ssh-", "api.telegram",
+            "rig.conf", "/etc/", "crontab", "pip install", "apt ", "paramiko")
+MAX_TROCAS, MAX_TEXTO = 12, 9000
+MINERADORES = ("fl4shminer", "fckhash", "keryx-miner-su", "xmrig", "SRBMiner-MULTI", "wildrig-ng", "srbminer-multi", "lolMiner")
+
+def miner_carregando(limite=600):
+    """True se algum minerador conhecido subiu ha menos de `limite` s (nao mexer durante o carregamento)."""
+    try:
+        out = subprocess.run(["ps", "-eo", "etimes=,comm="], capture_output=True, text=True, timeout=20).stdout
+        for ln in out.splitlines():
+            t = ln.split(None, 1)
+            if len(t) == 2 and t[1].strip() in MINERADORES and t[0].isdigit() and int(t[0]) < limite:
+                return True
+    except Exception:
+        return True   # na duvida, adia
+    return False
+
+def valida_spec(spec, entrada):
+    """Devolve texto do erro ou None. A lista de alvos e as regras ficam AQUI (na rig), nao no repositorio."""
+    if spec.get("id") != entrada.get("id"):
+        return "id diferente"
+    alvo = spec.get("alvo")
+    if alvo not in PATCH_ALVOS:
+        return "alvo fora da lista"
+    ops = spec.get("ops")
+    if not isinstance(ops, list) or not 1 <= len(ops) <= MAX_TROCAS:
+        return "ops invalidas"
+    for o in ops:
+        if o.get("tipo") == "trocar":
+            chaves = ("antigo", "novo")
+        elif o.get("tipo") == "bloco":
+            chaves = ("inicio", "fim", "novo")
+        else:
+            return "tipo de op desconhecido"
+        for c in chaves:
+            if not isinstance(o.get(c), str) or len(o[c]) > MAX_TEXTO or (c != "novo" and not o[c]):
+                return "op com campo invalido"
+        baixo = o["novo"].lower()
+        for x in PROIBIDO:
+            if x in baixo:
+                return "texto novo usa algo proibido (%s)" % x.strip()
+    return None
+
+def aplica_ops(txt, ops):
+    """Devolve (novo_texto, ja_aplicado). Levanta ValueError se o texto antigo nao confere exatamente."""
+    if all(o["novo"] and o["novo"] in txt and (o.get("antigo") is None or o["antigo"] not in txt) for o in ops):
+        return txt, True
+    for o in ops:
+        if o["tipo"] == "trocar":
+            if txt.count(o["antigo"]) != 1:
+                raise ValueError("texto antigo nao confere (%d ocorrencias)" % txt.count(o["antigo"]))
+            txt = txt.replace(o["antigo"], o["novo"], 1)
+        else:
+            if txt.count(o["inicio"]) != 1 or txt.count(o["fim"]) != 1:
+                raise ValueError("marcadores nao conferem")
+            i, f = txt.index(o["inicio"]), txt.index(o["fim"])
+            if f <= i or f - i > 12000:
+                raise ValueError("bloco invalido")
+            txt = txt[:i] + o["novo"] + txt[f:]
+    return txt, False
+
+def aplicar_patches(man, est, teste):
+    lista = man.get("patches") or []
+    if not lista:
+        return
+    if os.path.exists(PATCH_OFF):
+        log("patches desligados (patch_off)"); return
+    import socket
+    nome = socket.gethostname()
+    tag = hashlib.sha256(("rigs-v50:" + nome).encode()).hexdigest()[:16]   # o repositorio publico nao leva o nome das rigs
+    reg = est.setdefault("patches", {})
+    for ent in lista:
+        pid = str(ent.get("id", ""))
+        r = reg.get(pid, {})
+        if r.get("ok") or (r.get("ruim") and time.time() - r["ruim"] < 21600):
+            continue
+        if tag not in (ent.get("rigs") or []) or not pid or len(str(ent.get("sha256", ""))) != 64 \
+                or not str(ent.get("src", "")).startswith("rigs/") or ".." in ent["src"]:
+            continue
+        if time.time() > float(ent.get("expira", 0)):
+            continue
+        def falhou(msg, avisar=True):
+            reg[pid] = {"ruim": time.time(), "msg": msg}; salvar(est)
+            log("patch %s: %s" % (pid, msg))
+            if avisar and not r.get("avisado"):
+                reg[pid]["avisado"] = True; salvar(est)
+                aviso("⚠️ Ajuste %s NÃO aplicado em %s: %s. Nada foi alterado." % (pid, nome, msg))
+        try:
+            d = baixar(ent["src"])
+            if sha(d) != ent["sha256"]:
+                falhou("arquivo do ajuste com hash errado"); continue
+            spec = json.loads(d.decode("utf-8"))
+            erro = valida_spec(spec, ent)
+            if erro:
+                falhou(erro); continue
+            alvo = spec["alvo"]
+            if not os.path.exists(alvo):
+                continue   # esta rig nao tem esse arquivo
+            antes = open(alvo, encoding="utf-8").read()
+            novo, ja = aplica_ops(antes, spec["ops"])
+            if ja:
+                reg[pid] = {"ok": time.time(), "sha": sha_arq(alvo), "nota": "ja estava aplicado"}
+                est.setdefault("integ", {})[alvo] = sha_arq(alvo); salvar(est)
+                log("patch %s: ja estava aplicado" % pid); continue
+            compile(novo, alvo, "exec")
+            if teste:
+                log("patch %s: aplicaria em %s" % (pid, os.path.basename(alvo))); continue
+            if miner_carregando():
+                log("patch %s: minerador carregando; adio" % pid); continue
+            pasta = os.path.join(BAK, "patch_" + pid + "_" + time.strftime("%Y%m%d_%H%M%S")); os.makedirs(pasta, exist_ok=True)
+            bak = os.path.join(pasta, os.path.basename(alvo)); shutil.copy2(alvo, bak)
+            tmp = alvo + ".patch_novo"
+            open(tmp, "w", encoding="utf-8").write(novo)
+            os.chmod(tmp, 0o644); os.replace(tmp, alvo)
+            svc = PATCH_ALVOS[alvo]
+            if svc and not reiniciar(svc):
+                shutil.copy2(bak, alvo)
+                try: subprocess.run(["systemctl", "restart", svc], timeout=int(os.environ.get("RU_TIMEOUT", "180")))
+                except Exception: pass
+                falhou("servico %s nao subiu; voltei ao arquivo anterior" % svc); continue
+            reg[pid] = {"ok": time.time(), "sha": sha_arq(alvo)}
+            est.setdefault("integ", {})[alvo] = sha_arq(alvo); salvar(est)
+            aviso("🔧 Ajuste %s aplicado em %s (%s). Minerador não foi tocado. Backup guardado na rig." % (pid, nome, ent.get("descricao", "")[:90]))
+        except Exception as e:
+            falhou("%s: %s" % (type(e).__name__, str(e)[:80]))
+
+def confere_integridade(est):
+    """Alerta (1x/dia) se um arquivo da lista PATCH_ALVOS mudou fora do atualizador (ex.: edicao manual ou invasao). So avisa o NOME."""
+    integ = est.setdefault("integ", {})
+    mudou = []
+    for p in PATCH_ALVOS:
+        h = sha_arq(p)
+        if h is None:
+            continue
+        if p not in integ:
+            integ[p] = h
+        elif integ[p] != h:
+            mudou.append(os.path.basename(p)); integ[p] = h
+    salvar(est)
+    if mudou and time.time() - est.get("av_integ", 0) > 86400:
+        est["av_integ"] = time.time(); salvar(est)
+        aviso("🔎 Arquivo mudou fora do atualizador nesta rig: %s. Se foi edição sua ou minha, ignore; se não foi, me avise." % ", ".join(mudou))
+
 def main(argv):
     teste = "--teste" in argv
     try:
@@ -136,6 +290,11 @@ def main(argv):
                 or not str(a.get("src", "")).startswith("files/") or ".." in a["src"] or len(str(a.get("sha256", ""))) != 64:
             aviso("🚨 Pacote assinado pede algo fora da lista permitida (%s). Recusei." % os.path.basename(str(a.get("dst"))))
             return 1
+    try:
+        aplicar_patches(man, est, teste)
+        confere_integridade(est)
+    except Exception as e:   # nada do canal de patches pode derrubar a atualizacao normal
+        log("patches: erro %s" % type(e).__name__)
     pend = [a for a in arqs if sha_arq(a["dst"]) != a["sha256"]]
     if not pend:
         if est.get("versao") != man.get("versao"):

@@ -31,8 +31,14 @@ _args = list(sys.argv)
 sys.argv = [a for a in sys.argv if not a.startswith("--")]
 for r in roles.values():
     for a in r: a["sha256"] = h(a["src"].split("/", 1)[1])
-import subprocess
+import subprocess, glob, datetime
+# v50: patches assinados (dados): rigs/patches/*.json; rigs, expira e descricao vem do proprio JSON e ficam no manifesto ASSINADO
+patches = []
+for pf in sorted(glob.glob("rigs/patches/*.json")):
+    sp = json.load(open(pf)); raw = open(pf, "rb").read()
+    exp = datetime.datetime.strptime(sp["expira"], "%Y-%m-%d").replace(hour=23, minute=59, tzinfo=datetime.timezone.utc).timestamp()
+    patches.append({"id": sp["id"], "src": pf, "sha256": hashlib.sha256(raw).hexdigest(), "rigs": sp["rigs"], "expira": exp, "descricao": sp.get("descricao", "")})
 seq = int(sys.argv[1]); v = "v%d" % seq
-json.dump(dict({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles}, **({"diag_modo": "completo"} if "--completo" in _args else {})) , open("manifest.json", "w"), indent=1)
+json.dump(dict({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles, "patches": patches}, **({"diag_modo": "completo"} if "--completo" in _args else {})) , open("manifest.json", "w"), indent=1)
 subprocess.check_call(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", "/home/claude/.signing/priv.pem", "-in", "manifest.json", "-out", "manifest.sig"])
 print("manifest", v, "assinado")
