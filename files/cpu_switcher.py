@@ -174,6 +174,20 @@ def _backups(path, ts, manter=5):
         try: os.remove(os.path.join(d, old))
         except Exception: pass
 
+def _troca_arq(src, dst):
+    """os.replace; em pendrive NTFS (fuseblk, ex.: RigXeon2673) o rename por cima falha -> copia o conteudo e confere."""
+    try:
+        os.replace(src, dst); return
+    except OSError:
+        pass
+    novo = open(src, "rb").read()
+    with open(dst, "wb") as f:
+        f.write(novo); f.flush(); os.fsync(f.fileno())
+    if open(dst, "rb").read() != novo:
+        raise RuntimeError("copia do rig.conf nao conferiu")
+    try: os.remove(src)
+    except OSError: pass
+
 def _grava(path, novo_txt):
     tmp = path + ".sw_tmp"
     with open(tmp, "w") as f: f.write(novo_txt)
@@ -228,7 +242,7 @@ def mexe_wallet(novo):
     except Exception:
         os.remove(tw); raise
     _backups(WALLET, ts)
-    if tr: _backups(RIG, ts, 3); os.replace(tr, RIG)
+    if tr: _backups(RIG, ts, 3); _troca_arq(tr, RIG)
     os.replace(tw, WALLET)
     return ts
 
@@ -402,7 +416,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v11"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v12"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)
