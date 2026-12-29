@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # cpu_switcher.py v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
-import json, os, re, sys, time, shutil, subprocess, urllib.request
+import math, json, os, re, sys, time, shutil, subprocess, urllib.request
 
 P = lambda k, d: os.environ.get(k, d)
 WALLET = P("SW_WALLET", "/hive-config/wallet.conf")
@@ -374,8 +374,12 @@ def main():
         try:
             dados[c] = wtm(COINS[c]["id"])
             sc[c] = btc_dia(hs_de(c), dados[c], COINS[c]["taxa"])
+            if not math.isfinite(sc[c]) or sc[c] <= 0: raise ValueError("score invalido")   # v13: dado podre (infinito/NaN/zero) nao vira decisao
         except Exception as e:
+            sc.pop(c, None)
             log("dados de %s indisponiveis (%s)" % (c, type(e).__name__))
+    for c in [x for x in sc if x != atual and atual in sc and sc[x] > 5 * sc[atual]]:   # v13: 5x acima da moeda atual = dado suspeito, ignora
+        log("dado suspeito de %s (%.1fx a atual); ignorei" % (c, sc[c] / sc[atual])); sc.pop(c)
     if atual not in sc: log("sem dado da moeda atual; nao troco"); return 0
     livres = {c: v for c, v in sc.items() if ruins.get(c, 0) < agora()}
     log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s" % atual)
@@ -416,7 +420,7 @@ if __name__ == "__main__":
     _l = trava()
     if len(sys.argv) == 3 and sys.argv[1] == "--forcar":
         sys.exit(forcar(sys.argv[2]))
-    if "--versao" in sys.argv: print("cpu_switcher v12"); sys.exit(0)
+    if "--versao" in sys.argv: print("cpu_switcher v13"); sys.exit(0)
     try: sys.exit(main())
     except Exception as e:
         log("erro: %r" % (e,)); sys.exit(1)

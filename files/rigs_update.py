@@ -100,8 +100,13 @@ def main(argv):
             man_b = baixar("manifest.json"); sig_b = baixar("manifest.sig")
         except Exception as e:
             log("manifesto indisponivel na segunda tentativa: %s" % type(e).__name__); return 0
-    if not verificar(man_b, sig_b):
+    if verificar(man_b, sig_b):
+        if est.get("assin_falhas"): est["assin_falhas"] = 0; salvar(est)
+    else:
         log("ASSINATURA INVALIDA")
+        est["assin_falhas"] = int(est.get("assin_falhas", 0)) + 1; salvar(est)
+        if est["assin_falhas"] < 2:   # v49: 1a recusa e quase sempre o GitHub entregando manifesto e assinatura de momentos diferentes; so alerta se repetir na rodada seguinte
+            log("1a recusa seguida; nao aviso ainda, tento de novo na proxima rodada"); return 0
         if time.time() - est.get("av_assin", 0) > 86400:
             est["av_assin"] = time.time(); salvar(est)
             aviso("🚨 O pacote de atualização do GitHub veio com assinatura inválida. Ignorei e não apliquei nada. "

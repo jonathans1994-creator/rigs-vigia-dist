@@ -1,6 +1,6 @@
 {
- "versao": "v48",
- "seq": 48,
+ "versao": "v49",
+ "seq": 49,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "8431685224cf419e51214e9321fda97974cc46b4c2e76d0234ad2250fa7f08f2"
+    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
    },
    {
     "src": "files/backup_config.py",
@@ -33,7 +33,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "a106edaee9c11165ab72e9f8ee97a6bdd6f859bf4664b03ea664d3e2dabf0606"
+    "sha256": "f813ad2fe1997731f1a47e04095848fed19eadf12cdf3ad967ec876fa93c8a93"
    }
   ],
   "bancada": [
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "8431685224cf419e51214e9321fda97974cc46b4c2e76d0234ad2250fa7f08f2"
+    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
    },
    {
     "src": "files/backup_config.py",
@@ -66,7 +66,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "a106edaee9c11165ab72e9f8ee97a6bdd6f859bf4664b03ea664d3e2dabf0606"
+    "sha256": "f813ad2fe1997731f1a47e04095848fed19eadf12cdf3ad967ec876fa93c8a93"
    }
   ],
   "main": [
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "8431685224cf419e51214e9321fda97974cc46b4c2e76d0234ad2250fa7f08f2"
+    "sha256": "0d4707290e6f1d2497e67d52bfab9258f984a440eed7115acde3ed6cc60ff2a1"
    },
    {
     "src": "files/backup_config.py",
