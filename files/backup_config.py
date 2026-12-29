@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Backup diario da configuracao da rig (scripts .py e services). NAO inclui .env, tokens nem estados (.json).
 # Guarda na rig E manda uma copia por Telegram (conversa privada) para existir fora da rig.
-# Arquivo com cara de segredo (token/chat id) e deixado de fora e avisado.
+# Arquivo com cara de segredo (token de bot) e deixado de fora e avisado.
 # Uso: backup_config.py            -> faz o backup agora
 #      backup_config.py --instalar -> cria o timer diario (03:30) e liga
 import os, sys, glob, tarfile, time, socket, re, json, uuid, urllib.request
@@ -10,7 +10,7 @@ B = D + "/backups"
 SYS = os.environ.get("BK_SYS", "/etc/systemd/system")
 MANTER = 7
 PROIBIDO = (".bak", ".bkp", ".b64", ".pyc", ".log", ".json", "token", "senha", "secret", "patch")
-SEGREDO = re.compile(r"\d{8,}:[A-Za-z0-9_-]{30,}|-100\d{8,}")
+SEGREDO = re.compile(r"\d{8,}:[A-Za-z0-9_-]{30,}")   # so token de bot; id de chat sozinho nao da acesso a nada
 DEIXADOS = []
 
 def incluir(p):
