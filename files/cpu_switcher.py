@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -27,7 +27,8 @@ COINS = {
 }
 SAIDA_XELIS_PCT = 0.07       # v14: XMR/Tari precisam render 7% a mais que o Xelis para sair dele
 MARGEM_MIN = 0.20          # piso: vale mais que o valor salvo em cpu_sw.json (as rigs ja tem 0.15 gravado)
-MIN_TROCA_MIN = 10800      # piso: 3 h entre trocas de moeda (cada troca custa alguns minutos de hash)
+MIN_TROCA_MIN = 3600       # v15: 1 h entre trocas (igual as GPUs; antes 3 h)
+VOTOS = 3                  # v15: verificacoes seguidas a favor da mesma moeda (a cada ~10 min)
 RIG = P("RIG_CONF", "/hive-config/rig.conf")
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
           "hs": {}, "casa": "xmr"}
@@ -365,21 +366,19 @@ def main():
     livres = {c: v for c, v in sc.items() if ruins.get(c, 0) < agora()}
     log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s" % atual)
     est["ultimo_score"] = {c: v for c, v in sc.items()}; jsave(EST, est)
-    hist = est.setdefault("hist", {})                      # v14: decide pela media das ultimas 6 medidas (evita trocar por oscilacao)
-    for c, v in sc.items():
-        l = hist.setdefault(c, []); l.append(v); del l[:-6]
-    jsave(EST, est)
-    if any(len(hist[c]) < 3 for c in sc): log("juntando medidas para a media (minimo 3)"); return 0
-    scm = {c: sum(hist[c]) / len(hist[c]) for c in sc}
-    livres = {c: scm[c] for c in livres}
-    sc = scm
-    melhor = escolhe(atual, sc, livres, cfg)
-    if melhor == atual: return 0
-    log("candidata: %s" % melhor)
-    minimo = cfg.get("min_troca_gpu_s", 10800) if gpu_hs() is not None else max(cfg["min_troca_s"], MIN_TROCA_MIN)
-    if agora() - est.get("ultima_troca", 0) < minimo: log("margem ok mas ainda dentro do intervalo minimo entre trocas"); return 0
+    melhor = escolhe(atual, {c: v for c, v in sc.items()}, livres, cfg)   # v15: 3 verificacoes seguidas (10 min cada) antes de trocar, igual as GPUs
+    if melhor == atual:
+        if est.get("voto"): est["voto"] = {}; jsave(EST, est)
+        return 0
+    voto = est.get("voto") or {}
+    n = voto.get("n", 0) + 1 if voto.get("cand") == melhor and voto.get("de") == atual else 1
+    est["voto"] = {"cand": melhor, "de": atual, "n": n}; jsave(EST, est)
+    log("candidata: %s (voto %d/%d)" % (melhor, n, VOTOS))
+    if n < VOTOS: return 0
+    minimo = MIN_TROCA_MIN       # v15: 1 h entre trocas, em todas as rigs (igual as GPUs)
+    if agora() - est.get("ultima_troca", 0) < minimo: log("3 votos ok mas ainda dentro do intervalo minimo entre trocas"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
-    ganho = sc[melhor] / sc[atual] - 1
+    ganho = sc[melhor] / sc[atual] - 1; est['voto'] = {}
     troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido (diferença menor que 2%%); volto para a de prioridade maior", est)
     return 0
 

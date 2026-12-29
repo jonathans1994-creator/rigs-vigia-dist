@@ -254,6 +254,15 @@ def miner_ativo():
     return m.group(1) if m else None
 
 
+def _perfil_usa(path, pasta):
+    """True se o CUSTOM_MINER do perfil e a pasta do minerador que esta sendo atualizado."""
+    try:
+        m = re.search(r'^CUSTOM_MINER=["\']?([^"\'\n]*)', open(path).read(), re.M)
+        return bool(m) and m.group(1).strip() == pasta
+    except Exception:
+        return False
+
+
 def trocar_url_conf(path, novo):
     txt = open(path).read()
     n = re.sub(r'^(CUSTOM_INSTALL_URL=)(["\']?)[^"\'\n]*\2', lambda m: m.group(1) + m.group(2) + novo + m.group(2),
@@ -457,7 +466,7 @@ def atualizar(nome, estado, teste=False, forcar=False):
     if not ok:
         voltar(nome, inst, url_velha, bak, ativo, "a instalacao falhou", estado, ult["versao"], transitorio=True)
         return []
-    if perfil and os.path.exists(perfil):
+    if perfil and os.path.exists(perfil) and _perfil_usa(perfil, cfg["dir"]):   # so mexe na URL do perfil se ele usa ESTE minerador (29/12: o supr trocava a URL do KRX que usa fckhash e o minerador nao subia)
         trocar_url_conf(perfil, ult["url"])
     notas = limpar_notas(ult["notas"]) or "(sem notas)"
     if not ativo:

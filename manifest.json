@@ -1,6 +1,6 @@
 {
- "versao": "v42",
- "seq": 42,
+ "versao": "v43",
+ "seq": 43,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -21,9 +21,19 @@
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    },
    {
+    "src": "files/vigia_versoes.py",
+    "dst": "/home/user/vigia_versoes.py",
+    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+   },
+   {
+    "src": "files/feed_gate.py",
+    "dst": "/home/user/feed_gate.py",
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
+   },
+   {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "1c35297f79511b205d3fb89eac95f4a10095ca6cccf127efb79cf70603d9a812"
+    "sha256": "1ca60260916211131c7e0a66dc82a51080fc84323efc450216096e897d277563"
    }
   ],
   "bancada": [
@@ -44,9 +54,19 @@
     "sha256": "e6b76591b2a11487721605aaecd989344e4b4b503f995c335f357d16481e7098"
    },
    {
+    "src": "files/vigia_versoes.py",
+    "dst": "/home/user/vigia_versoes.py",
+    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+   },
+   {
+    "src": "files/feed_gate.py",
+    "dst": "/home/user/feed_gate.py",
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
+   },
+   {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "1c35297f79511b205d3fb89eac95f4a10095ca6cccf127efb79cf70603d9a812"
+    "sha256": "1ca60260916211131c7e0a66dc82a51080fc84323efc450216096e897d277563"
    }
   ],
   "main": [
@@ -60,6 +80,16 @@
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
     "sha256": "b486c927f48b1c63df11ddc27899abf8b8740777076b56a8c4ac9ce19351865f"
+   },
+   {
+    "src": "files/vigia_versoes.py",
+    "dst": "/home/user/vigia_versoes.py",
+    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+   },
+   {
+    "src": "files/feed_gate.py",
+    "dst": "/home/user/feed_gate.py",
+    "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
    }
   ]
  }
