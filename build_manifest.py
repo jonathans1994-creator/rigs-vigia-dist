@@ -15,7 +15,7 @@ VVL = VVL + ([HM] if "--com-mirror" in sys.argv else [])
 roles = {
   "cpu":     [{"src": "files/vigia_cpu_xmrig.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
   "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
-  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD] + DGL + VVL,
+  "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD, BK] + DGL + VVL,
 }
 if "--com-prl" in sys.argv:
     roles["main"].append({"src": "files/prl_registro.py", "dst": H + "prl_registro.py"})
