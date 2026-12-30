@@ -574,7 +574,7 @@ def _aviso_sem_canal(env_enviar):
         except Exception:
             pass
         json.dump({"dia": dia}, open(f, "w"))
-        env_enviar("\u26a0\ufe0f %s: os comandos /oc, /sis e /log n\u00e3o funcionam nesta rig porque falta a chave do canal de pedidos. A rig segue minerando normalmente; \u00e9 s\u00f3 a leitura por comando." % notifica.rig())
+        env_enviar("\u26a0\ufe0f %s: os comandos /oc, /sis e /log n\u00e3o funcionam nesta rig porque falta a chave do canal de pedidos. A rig segue minerando normalmente; \u00e9 s\u00f3 a leitura por comando." % "Bancada")
     except Exception:
         pass
 
@@ -590,7 +590,7 @@ def info_passo(agora):
             _aviso_sem_canal(None)
             return []
         import urllib.request, notifica
-        meu = "Bancada" if notifica.rig().startswith("Bancada") else ""
+        meu = "Bancada"   # este arquivo e so da Bancada; o notifica.py antigo dela nao tem rig()
         if not meu:
             return []
         try:
