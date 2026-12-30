@@ -1,0 +1,21 @@
+{
+ "id": "006_info_oc_sis",
+ "descricao": "Bot central da Rig 1: comandos /oc e /sis (leitura de clocks/estado de qualquer rig, lista fixa de pedidos)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "if c in (\"/exaustor\", \"/dados\"): return _exa(txt, chat)",
+   "novo": "if c in (\"/oc\", \"/sis\"): return _info(txt, chat)\n    if c in (\"/exaustor\", \"/dados\"): return _exa(txt, chat)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def _exa(txt, chat):",
+   "novo": "AJUDA += \"\\n/oc [rig] - clocks de memoria/nucleo, potencia e temperatura de cada placa (rig1, rig2, rig3 ou todas)\\n/sis [rig] - resumo da rig: tempo ligada, erros Xid, minerador\"\n\n\ndef _info(txt, chat):\n    try:\n        import vigia_extra, importlib, html as _h\n        importlib.reload(vigia_extra)\n        tg(_h.escape(vigia_extra.cmd_info(txt)), chat)\n    except Exception as e:\n        tg(\"Info: erro %s\" % type(e).__name__, chat)\n\n\ndef _exa(txt, chat):"
+  }
+ ]
+}

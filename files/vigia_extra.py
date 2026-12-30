@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Vigia extra (so avisa, nao mexe em nada): minerador reiniciando em loop
-# (v5: erro Xid -> reinicia minerador e, se nao voltar, a rig; Rig 2 resgata a Rig 1 pela tomada)
+# (v6: /oc e /sis pelo bot) (v5: erro Xid -> reinicia minerador e, se nao voltar, a rig; Rig 2 resgata a Rig 1 pela tomada)
 # e minerador sem nenhum share aceito por muito tempo.
 import json, os, sys, time
 sys.path.insert(0, "/home/user")
@@ -245,6 +245,153 @@ def resgate_msgs(agora):
     return out
 
 
+# ---- perguntas pelo bot (/oc, /sis): so leitura, lista fixa; o bot central pede por ntfy e a rig responde no Telegram ----
+INFO_TIPOS = ("oc", "sis")
+INFO_OC_CONF, INFO_OC_LOG = "/hive-config/nvidia-oc.conf", "/var/log/nvidia-oc.log"
+INFO_IDS = "/home/user/info_ids.json"
+INFO_MEM_ALVO = 405          # clock de memoria esperado no PRL (MHz)
+_info = {"t": 0}
+
+def _info_topico():
+    t = os.environ.get("NTFY_TOPIC")
+    if not t:
+        try:
+            for l in open("/home/user/.env"):
+                if l.startswith("NTFY_TOPIC="):
+                    t = l.split("=", 1)[1].strip().strip(chr(34)).strip(chr(39))
+        except Exception:
+            pass
+    return t
+
+def _f(x):
+    try:
+        return float(x)
+    except Exception:
+        return None
+
+def coleta_oc():
+    """Clock de memoria/nucleo, estado, potencia e temperatura de cada placa Nvidia + o que o Hive manda aplicar. So leitura."""
+    q = "index,name,pstate,clocks.mem,clocks.max.mem,clocks.sm,power.draw,power.limit,temperature.gpu,fan.speed,utilization.gpu"
+    txt = _sh("timeout 15 nvidia-smi --query-gpu=%s --format=csv,noheader,nounits 2>&1" % q, 20)
+    linhas, fora = [], []
+    for l in txt.splitlines():
+        c = [x.strip() for x in l.split(",")]
+        if len(c) < 11:
+            continue
+        idx, nome, ps, mem, mmax, sm, pw, pl, tp, fan, ut = c[:11]
+        nome = nome.replace("NVIDIA GeForce ", "").replace("Laptop GPU", "Lap")
+        m = _f(mem)
+        if m is None or abs(m - INFO_MEM_ALVO) > 1:
+            fora.append("placa %s em %s MHz" % (idx, mem))
+        linhas.append("GPU%s %s: mem %s MHz (%s), nucleo %s MHz, %s W, %s C, fan %s%%, uso %s%%" % (idx, nome, mem, ps, sm, (pw.split(".")[0] if pw else "?"), tp, fan, ut))
+    if not linhas:
+        return "Sem leitura de GPU Nvidia nesta rig (nvidia-smi nao respondeu ou a rig e AMD)."
+    cfg = []
+    try:
+        import re
+        for l in open(INFO_OC_CONF):
+            m = re.match(r'^(CLOCK|LCLOCK|MEM|LMEM|PLIMIT|FAN)="?([^"]*)"?\s*$', l.strip())
+            if m and m.group(2).strip():
+                cfg.append("%s=%s" % (m.group(1), m.group(2).strip()))
+    except Exception:
+        pass
+    trav = ""
+    try:
+        t = [x for x in _sh("tail -n 60 %s 2>/dev/null" % INFO_OC_LOG, 8).splitlines() if "LOCKED" in x]
+        trav = t[-1].strip()[:80] if t else ""
+    except Exception:
+        pass
+    veredito = ("Memoria em %d MHz em todas as placas." % INFO_MEM_ALVO) if not fora else ("ATENCAO: fora de %d MHz: %s." % (INFO_MEM_ALVO, "; ".join(fora)))
+    saida = [veredito] + linhas
+    if cfg:
+        saida.append("Hive manda aplicar: " + ", ".join(cfg))
+    if trav:
+        saida.append("Log do Hive: " + trav)
+    return "\n".join(saida)
+
+def coleta_sis():
+    """Resumo da rig: ligada ha quanto tempo, carga, disco, erros Xid e minerador. So leitura."""
+    try:
+        up = float(open("/proc/uptime").read().split()[0])
+        carga = open("/proc/loadavg").read().split()[0]
+        sv = os.statvfs("/")
+        disco = 100.0 * (1 - float(sv.f_bavail) / float(sv.f_blocks))
+    except Exception:
+        return "Sem leitura do sistema."
+    xid = len([l for l in _sh("dmesg 2>/dev/null | grep 'NVRM: Xid'", 20).splitlines() if l.strip()])
+    ult = ""
+    try:
+        ls = open(XID_LOG).read().splitlines()
+        if ls:
+            j = json.loads(ls[-1])
+            ult = " Ultimo Xid registrado: codigo %s em %s." % (j.get("cod"), time.strftime("%d/%m %H:%M", time.localtime(j.get("t", 0))))
+    except Exception:
+        pass
+    r = ler()
+    mi = ("minerador %s, %.1f MH/s, %d shares aceitos, ligado ha %d min" % (r[3], r[2] / 1000.0 if r[2] > 1e4 else r[2], r[1], r[0] // 60)) if r else "sem leitura recente do minerador"
+    return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, xid, ult, mi)
+
+def cmd_info(txt):
+    """Lado do bot central (Rig 1): /oc ou /sis [rig1|rig2|rig3|todas]. Rig 1 responde na hora; as outras recebem um pedido por ntfy."""
+    import urllib.request
+    p = txt.strip().split()
+    tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
+    if tipo not in INFO_TIPOS:
+        return "Uso: /oc ou /sis [rig1|rig2|rig3|todas]"
+    alvo = (p[1].lower() if len(p) > 1 else "todas")
+    if alvo not in ("rig1", "rig2", "rig3", "todas"):
+        return "Rig invalida. Use rig1, rig2, rig3 ou todas."
+    out = []
+    if alvo in ("rig1", "todas"):
+        out.append("Rig 1:\n" + (coleta_oc() if tipo == "oc" else coleta_sis()))
+    pedidas = [r for r in ("rig2", "rig3") if alvo in (r, "todas")]
+    top = _info_topico()
+    for r in pedidas:
+        try:
+            corpo = json.dumps({"p": tipo, "para": "Rig " + r[-1], "id": int(time.time() * 1000), "ate": int(time.time()) + 600}).encode()
+            urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/%s-cmd" % top, data=corpo, method="POST"), timeout=15).read()
+        except Exception:
+            out.append("%s: nao consegui enviar o pedido (sem internet no ntfy?)." % r.replace("rig", "Rig "))
+            pedidas = [x for x in pedidas if x != r]
+    if pedidas:
+        out.append("Pedi para %s. A resposta chega aqui em 1 a 2 minutos." % ", ".join(r.replace("rig", "Rig ") for r in pedidas))
+    return "\n\n".join(out)
+
+def info_passo(agora):
+    """Lado de cada rig: a cada minuto le os pedidos do bot (so os da lista fixa, so para esta rig, validos por 10 min) e responde no Telegram."""
+    if agora - _info["t"] < 60:
+        return []
+    _info["t"] = agora
+    try:
+        top = _info_topico()
+        if not top:
+            return []
+        import urllib.request, notifica
+        meu = notifica.rig().split(" ")[0:2]
+        meu = " ".join(meu)
+        if not (meu.startswith("Rig ") and meu[4:5].isdigit()):
+            return []
+        try:
+            vistos = json.load(open(INFO_IDS))
+        except Exception:
+            vistos = []
+        r = urllib.request.urlopen("https://ntfy.sh/%s-cmd/json?poll=1&since=10m" % top, timeout=20).read().decode()
+        for l in r.splitlines():
+            try:
+                j = json.loads(json.loads(l).get("message") or "{}")
+            except Exception:
+                continue
+            if j.get("para") != meu or j.get("p") not in INFO_TIPOS or j.get("id") in vistos or j.get("ate", 0) < agora:
+                continue
+            vistos = (vistos + [j.get("id")])[-50:]
+            json.dump(vistos, open(INFO_IDS, "w"))
+            txt = coleta_oc() if j["p"] == "oc" else coleta_sis()
+            enviar("[%s] %s" % (meu, ("/oc" if j["p"] == "oc" else "/sis") + "\n" + txt))
+    except Exception:
+        pass
+    return []
+
+
 # ---- auto-religar: minerador parado ha mais de 5 min (sem tela 'miner' e sem teste do atualizador) ----
 _aut = {"desde": None, "ult": 0, "n": 0}
 AUT_ESPERA, AUT_INTERVALO = 300, 1800
@@ -318,7 +465,7 @@ def main():
         dm = disco_msg(time.time())
         if dm:
             enviar(dm)
-        for sm in sistema_msgs(time.time()) + xid_passo(time.time()) + resgate_msgs(time.time()) + religar_msgs(time.time()):
+        for sm in sistema_msgs(time.time()) + xid_passo(time.time()) + resgate_msgs(time.time()) + info_passo(time.time()) + religar_msgs(time.time()):
             enviar(sm)
         try:
             import hive_mirror, importlib

@@ -1,6 +1,6 @@
 {
- "versao": "v59",
- "seq": 59,
+ "versao": "v60",
+ "seq": 60,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "3bbf43891a75d005d060bdae51b6f6f837338f683342d60562a42ba78f7f4b07"
+    "sha256": "b5aeb8f08847020884e350947cb149005f41087274b1dfe8ee4fd6ff55a5a2dc"
    },
    {
     "src": "files/rigs_update.py",
@@ -153,6 +153,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 2: usa o fator do calibrador KRX da Rig 1 (lido da mensagem WTM fixada) no trocador"
+  },
+  {
+   "id": "006_info_oc_sis",
+   "src": "rigs/patches/006_info_oc_sis.json",
+   "sha256": "07ff7443351f5382786d97de8cfbadfab251950069c2cedf6b74902a85a5d03c",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Bot central da Rig 1: comandos /oc e /sis (leitura de clocks/estado de qualquer rig, lista fixa de pedidos)"
   }
  ],
  "teste_moeda": {
