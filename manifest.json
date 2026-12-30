@@ -1,6 +1,6 @@
 {
- "versao": "v54",
- "seq": 54,
+ "versao": "v55",
+ "seq": 55,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -95,11 +95,6 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
-   },
-   {
-    "src": "files/exaustor.py",
-    "dst": "/home/user/exaustor.py",
-    "sha256": "e7f4a33edfa1c069f4cbd5a20ead3fd7068c94cec3be70767dd5270af98e6f00"
    }
   ]
  },
@@ -123,16 +118,6 @@
    ],
    "expira": 1803859140.0,
    "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start"
-  },
-  {
-   "id": "003_exaustor_bot",
-   "src": "rigs/patches/003_exaustor_bot.json",
-   "sha256": "c329888849c090acb7c6addeea3e3a8d16b0efc296e3c3db86698d51c508d931",
-   "rigs": [
-    "1cd87b97f5cba440"
-   ],
-   "expira": 1806537540.0,
-   "descricao": "Bot central da Rig 1: comandos /exaustor e /dados e ciclo de 1 min do controle dos exaustores (exaustor.py)"
   }
  ],
  "teste_moeda": {
