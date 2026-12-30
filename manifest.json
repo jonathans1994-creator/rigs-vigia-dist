@@ -1,6 +1,6 @@
 {
- "versao": "v70",
- "seq": 70,
+ "versao": "v71",
+ "seq": 71,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -193,6 +193,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: calibrador do KRX v2 - mede o rendimento REAL so nas horas em que as rigs mineraram KRX (corrige o fator preso em 0.10 quando a rig fica no PRL), mantem o fator sem dados bons, limita mudanca por leitura"
+  },
+  {
+   "id": "010_krx_calib_4h",
+   "src": "rigs/patches/010_krx_calib_4h.json",
+   "sha256": "2f623600b2e4594b7522021912b542576f327e93580e41fcb4dc88fc3c548279",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: calibrador do KRX v2 passa a rodar a cada 4 h (6 vezes por dia). Depende do patch 009"
   }
  ],
  "teste_moeda": {

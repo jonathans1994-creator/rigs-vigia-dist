@@ -1,0 +1,21 @@
+{
+ "id": "010_krx_calib_4h",
+ "descricao": "Rig 1: calibrador do KRX v2 passa a rodar a cada 4 h (6 vezes por dia). Depende do patch 009",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/pool_krx.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "    slot = dia + \"-\" + str(int(_t.strftime(\"%H\")) // 8)\n",
+   "novo": "    slot = dia + \"-\" + str(int(_t.strftime(\"%H\")) // 4)   # 6 faixas de 4 h por dia\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "3 faixas de 8 h por dia.",
+   "novo": "6 faixas de 4 h por dia."
+  }
+ ]
+}
