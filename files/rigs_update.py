@@ -5,6 +5,7 @@
 # do vigia (nunca o minerador), confere que subiu e volta ao arquivo anterior se falhar. Avisa no Telegram.
 #   rigs_update.py            aplica o que mudou      rigs_update.py --teste   so mostra
 #   rigs_update.py --versao   mostra a versao aplicada
+# v53: exaustor.py permitido (controle dos exaustores da sala da casa)
 # v52: pedido assinado de teste de moeda (xmr/xtm/xel) para rigs de CPU.
 # v50: canal de PATCHES assinados (so trocas de texto exato em arquivos da lista PATCH_ALVOS; nunca codigo novo executavel nem comandos).
 import hashlib, json, os, shutil, subprocess, sys, time, urllib.request
@@ -19,7 +20,7 @@ PUB = "/home/user/rigs_pub.pem"      # chave publica fixada na rig (NAO vem do G
 PERMITIDO = {"/home/user/vigia_cpu.py": "vigia-cpu", "/home/user/vigia_extra.py": "vigia-extra",
              "/home/user/rigs_update.py": None, "/home/user/backup_config.py": None,
              "/home/user/cpu_switcher.py": None, "/home/user/rig_diag.py": None,
-             "/home/user/vigia_versoes.py": None, "/home/user/feed_gate.py": None, "/home/user/hive_mirror.py": None, "/home/user/prl_registro.py": None}
+             "/home/user/vigia_versoes.py": None, "/home/user/feed_gate.py": None, "/home/user/hive_mirror.py": None, "/home/user/prl_registro.py": None, "/home/user/exaustor.py": None}
 SERVICOS = {"vigia-cpu", "vigia-extra"}
 
 def log(m):

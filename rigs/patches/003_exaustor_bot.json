@@ -1,0 +1,26 @@
+{
+ "id": "003_exaustor_bot",
+ "descricao": "Bot central da Rig 1: comandos /exaustor e /dados e ciclo de 1 min do controle dos exaustores (exaustor.py)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "c = txt.strip().split()[0].split(\"@\")[0].lower() if txt.strip() else \"\"",
+   "novo": "c = txt.strip().split()[0].split(\"@\")[0].lower() if txt.strip() else \"\"\n    if c in (\"/exaustor\", \"/dados\"): return _exa(txt, chat)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def comando(txt, chat):",
+   "novo": "AJUDA += \"\\n/exaustor - exaustores da sala da casa (estado, teste A/B, ajuste)\\n/dados - dados da Rig 1 (tomadas, temperaturas)\"\n\n\ndef _exa(txt, chat):\n    try:\n        import exaustor\n        tg(exaustor.comando(txt), chat)\n    except Exception as e:\n        tg(\"Exaustor: erro %s\" % type(e).__name__, chat)\n\n\ndef _exa_loop():\n    import importlib\n    while True:\n        try:\n            import exaustor\n            importlib.reload(exaustor)\n            exaustor.tick()\n        except Exception as e:\n            print(\"exaustor erro\", repr(e)[:100], flush=True)\n        time.sleep(60)\n\n\ndef comando(txt, chat):"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "(poll_ntfy, poll_tg, vigia)",
+   "novo": "(poll_ntfy, poll_tg, vigia, _exa_loop)"
+  }
+ ]
+}

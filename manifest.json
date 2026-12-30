@@ -1,6 +1,6 @@
 {
- "versao": "v52",
- "seq": 52,
+ "versao": "v53",
+ "seq": 53,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
+    "sha256": "0226287352507035bf4aea2c33b3c0c1c3aae2bda16a0e01429dd10d363b6ee5"
    },
    {
     "src": "files/backup_config.py",
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
+    "sha256": "0226287352507035bf4aea2c33b3c0c1c3aae2bda16a0e01429dd10d363b6ee5"
    },
    {
     "src": "files/backup_config.py",
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
+    "sha256": "0226287352507035bf4aea2c33b3c0c1c3aae2bda16a0e01429dd10d363b6ee5"
    },
    {
     "src": "files/backup_config.py",
@@ -95,6 +95,11 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
+   },
+   {
+    "src": "files/exaustor.py",
+    "dst": "/home/user/exaustor.py",
+    "sha256": "61512f0bb6c43522d3befe5595d8c5c9fe11f8de1c1ec35c91195f5cce38d5a6"
    }
   ]
  },
@@ -118,6 +123,16 @@
    ],
    "expira": 1803859140.0,
    "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start"
+  },
+  {
+   "id": "003_exaustor_bot",
+   "src": "rigs/patches/003_exaustor_bot.json",
+   "sha256": "c329888849c090acb7c6addeea3e3a8d16b0efc296e3c3db86698d51c508d931",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Bot central da Rig 1: comandos /exaustor e /dados e ciclo de 1 min do controle dos exaustores (exaustor.py)"
   }
  ],
  "teste_moeda": {

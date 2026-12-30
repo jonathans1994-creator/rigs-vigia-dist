@@ -17,6 +17,8 @@ roles = {
   "bancada": [{"src": "files/vigia_cpu_bancada.py", "dst": H + "vigia_cpu.py", "restart": "vigia-cpu"}, UPD, BK] + DGL + VVL,
   "main":    [{"src": "files/vigia_extra.py", "dst": H + "vigia_extra.py", "restart": "vigia-extra"}, UPD, BK] + DGL + VVL,
 }
+if "--com-exaustor" in sys.argv:
+    roles["main"].append({"src": "files/exaustor.py", "dst": H + "exaustor.py"})
 if "--com-prl" in sys.argv:
     roles["main"].append({"src": "files/prl_registro.py", "dst": H + "prl_registro.py"})
 if "--com-trocador" in sys.argv:
