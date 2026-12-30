@@ -448,6 +448,24 @@ def cmd_info(txt):
         out.append("Pedi para %s. A resposta chega aqui em 1 a 2 minutos." % ", ".join(r.replace("rig", "Rig ").replace("bancada", "Bancada") for r in pedidas))
     return "\n\n".join(out)
 
+def _aviso_sem_canal(env_enviar):
+    """Sem a chave do canal de pedidos a rig nao responde /oc /sis /log: avisa 1x por dia no Telegram (em vez de ficar muda)."""
+    try:
+        import notifica
+        env_enviar = env_enviar or enviar
+        dia = time.strftime("%Y-%m-%d")
+        f = "/home/user/info_aviso.json"
+        try:
+            if json.load(open(f)).get("dia") == dia:
+                return
+        except Exception:
+            pass
+        json.dump({"dia": dia}, open(f, "w"))
+        env_enviar("\u26a0\ufe0f %s: os comandos /oc, /sis e /log n\u00e3o funcionam nesta rig porque falta a chave do canal de pedidos. A rig segue minerando normalmente; \u00e9 s\u00f3 a leitura por comando." % notifica.rig())
+    except Exception:
+        pass
+
+
 def info_passo(agora):
     """Lado de cada rig: a cada minuto le os pedidos do bot (so os da lista fixa, so para esta rig, validos por 10 min) e responde no Telegram."""
     if agora - _info["t"] < 60:
@@ -456,6 +474,7 @@ def info_passo(agora):
     try:
         top = _info_topico()
         if not top:
+            _aviso_sem_canal(enviar)
             return []
         import urllib.request, notifica
         meu = notifica.rig().split(" ")[0:2]

@@ -1,6 +1,6 @@
 {
- "versao": "v67",
- "seq": 67,
+ "versao": "v68",
+ "seq": 68,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -41,7 +41,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "bf8402aa20e48479c37ab0b4b4add3fc4656e9be3098d65c1d28d0ba97ea9326"
+    "sha256": "16e71db1c8b9fb9c53468073acc485f7d16fff80fca6e8f4a5668f9be8648a64"
    },
    {
     "src": "files/rigs_update.py",
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "38ed7c4c14d2c169f110bb8117f76a11db97b0cedc642c270c11c4a569a8d624"
+    "sha256": "2e11c3e08623ba0ed67aaf67254d3af004eeb19be67bd2dd966340f12d0fd09a"
    },
    {
     "src": "files/rigs_update.py",
