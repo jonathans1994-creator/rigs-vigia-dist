@@ -2,8 +2,7 @@
  "id": "001_espera_miner",
  "descricao": "Trocador de GPU: espera ate 5 min pelo minerador, le o log e da no maximo 1 miner start",
  "rigs": [
-  "1cd87b97f5cba440",
-  "1951cc2b86b546b4"
+  "1cd87b97f5cba440"
  ],
  "expira": "2027-02-28",
  "alvo": "/home/user/switcher_krx_prl.py",

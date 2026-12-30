@@ -1,6 +1,6 @@
 {
- "versao": "v50",
- "seq": 50,
+ "versao": "v51",
+ "seq": 51,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -102,13 +102,22 @@
   {
    "id": "001_espera_miner",
    "src": "rigs/patches/001_espera_miner.json",
-   "sha256": "1208cc7f0a0322d268919fd812879c6df77a4e1f65113b75ef8b5f41a5fff799",
+   "sha256": "6433e12db1478e84c95d6e3699b2aed379357c3be739ca3c23b0018a7277baf9",
    "rigs": [
-    "1cd87b97f5cba440",
-    "1951cc2b86b546b4"
+    "1cd87b97f5cba440"
    ],
    "expira": 1803859140.0,
    "descricao": "Trocador de GPU: espera ate 5 min pelo minerador, le o log e da no maximo 1 miner start"
+  },
+  {
+   "id": "002_espera_miner_rig2",
+   "src": "rigs/patches/002_espera_miner_rig2.json",
+   "sha256": "795dd17fdf9b11a046ad0b12175677e378c8aa87c771616ed2eba9575b3d0b47",
+   "rigs": [
+    "1951cc2b86b546b4"
+   ],
+   "expira": 1803859140.0,
+   "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start"
   }
  ]
 }

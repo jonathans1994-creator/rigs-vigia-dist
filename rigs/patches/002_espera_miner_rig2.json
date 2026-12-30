@@ -1,0 +1,17 @@
+{
+ "id": "002_espera_miner_rig2",
+ "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start",
+ "rigs": [
+  "1951cc2b86b546b4"
+ ],
+ "expira": "2027-02-28",
+ "alvo": "/home/user/switcher_krx_prl.py",
+ "ops": [
+  {
+   "tipo": "bloco",
+   "inicio": "def garantir_minerador(nome):",
+   "fim": "MINERS = {",
+   "novo": "def _log_miner(n=4):\n    \"\"\"Ultimas linhas do log mais recente de cada minerador, sem tokens, para ficar no log do switcher.\"\"\"\n    import glob, re\n    out = []\n    base = \"/var/log/miner\"\n    for d in sorted(os.listdir(base))[:6]:\n        arqs = sorted(glob.glob(\"%s/%s/*.log\" % (base, d)), key=os.path.getmtime)\n        if not arqs:\n            continue\n        with open(arqs[-1], errors=\"replace\") as f:\n            for l in f.read().splitlines()[-n:]:\n                if re.search(r\"token|pass|wallet|bot[0-9]{6,}\", l, re.I):\n                    continue\n                out.append(\"%s: %s\" % (d, re.sub(r\"[A-Za-z0-9_:.-]{28,}\", \"<x>\", l)[:140]))\n    return out\n\nESPERA_MINER = 300  # segundos esperando os mineradores subirem antes de qualquer miner start\n\ndef garantir_minerador(nome):\n    def subiu(seg):\n        for _ in range(max(1, seg // 5)):\n            time.sleep(5)\n            if all(rodando(p) for p in PROCS[nome]):\n                return True\n        return False\n\n    if subiu(ESPERA_MINER):\n        return\n    logging.warning(\"Mineradores de %s nao subiram em %d s; leio o log antes de agir\", nome, ESPERA_MINER)\n    try:\n        for l in _log_miner():\n            logging.warning(\"log %s\", l)\n    except Exception as e:\n        logging.warning(\"nao consegui ler o log: %s\", e)\n    logging.warning(\"Mineradores de %s: miner start (unico)\", nome)\n    hive_cmd(\"miner start\")\n    if subiu(ESPERA_MINER):\n        return\n    raise RuntimeError(\"Mineradores de %s nao subiram\" % nome)\n\n"
+  }
+ ]
+}
