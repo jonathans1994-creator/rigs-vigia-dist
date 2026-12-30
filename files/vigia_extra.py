@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Vigia extra (so avisa, nao mexe em nada): minerador reiniciando em loop
-# (v3: teste de atualizacao de ponta a ponta; sem mudanca de comportamento)
+# (v4: erro Xid -> reinicia minerador e, se nao voltar, a rig; resto sem mudanca)
 # e minerador sem nenhum share aceito por muito tempo.
 import json, os, sys, time
 sys.path.insert(0, "/home/user")
@@ -96,9 +96,97 @@ def sistema_msgs(agora):
                 _sis["av_xid"] = agora
                 import re
                 cod = re.search(r"Xid \([^)]*\): (\d+)", linhas[-1])
-                out.append("\u26a0\ufe0f Erro Xid da GPU Nvidia no kernel: %d novo(s)%s. Pode ser placa/riser/OC instavel. Nao mexi em nada." % (novos, (" (codigo %s)" % cod.group(1)) if cod else ""))
+                out.append("\u26a0\ufe0f Erro Xid da GPU Nvidia no kernel: %d novo(s)%s. Pode ser placa/riser/OC instavel. %s" % (novos, (" (codigo %s)" % cod.group(1)) if cod else "", "Vou reiniciar o minerador e, se nao voltar, a rig." if (cod and int(cod.group(1)) in XID_FATAIS) else "Nao mexi em nada."))
+            xid_evento(linhas[-novos:], agora)
         else:
             _sis["xid"] = n
+    except Exception:
+        pass
+    return out
+
+
+# ---- erro de driver Xid: reinicia o minerador e, se nao voltar, a rig inteira (limite de reinicios) ----
+XID_FATAIS = (154, 79, 62, 119, 120, 140, 74)   # "GPU caiu / precisa reset": so reiniciar resolve
+XID_EST, XID_LOG = "/home/user/xid_estado.json", "/home/user/xid_log.jsonl"
+XID_ESPERA_MINER, XID_ESPERA_REBOOT = 60, 240   # s: apos o erro reinicia o minerador; 4 min depois confere
+XID_MAX_REBOOTS, XID_JANELA, XID_UPTIME_MIN = 2, 3 * 3600, 600
+
+def _xid_ler():
+    try:
+        return json.load(open(XID_EST))
+    except Exception:
+        return {"fase": 0, "t0": 0, "reboots": []}
+
+def _xid_salvar(e):
+    try:
+        json.dump(e, open(XID_EST, "w"))
+    except Exception:
+        pass
+
+def _xid_cod(l):
+    import re
+    m = re.search(r"Xid \(([^)]*)\): (\d+)", l)
+    return (m.group(2), m.group(1)) if m else (None, None)
+
+def xid_evento(novas, agora):
+    """Anota o erro (codigo, placa, clocks/temp na hora) em xid_log.jsonl e arma a recuperacao se for do tipo fatal."""
+    fatal = False
+    for l in novas:
+        cod, pci = _xid_cod(l)
+        if cod and int(cod) in XID_FATAIS:
+            fatal = True
+        try:
+            ins = _sh("timeout 10 nvidia-smi --query-gpu=index,pci.bus_id,clocks.sm,temperature.gpu --format=csv,noheader 2>&1 | head -n 8", 14).strip().replace("\n", " | ")
+            with open(XID_LOG, "a") as f:
+                f.write(json.dumps({"t": int(agora), "cod": cod, "pci": pci, "gpus": ins[:300]}) + "\n")
+        except Exception:
+            pass
+    e = _xid_ler()
+    if fatal and e.get("fase", 0) == 0:
+        e.update({"fase": 1, "t0": int(agora), "xid0": _sis.get("xid")})
+        _xid_salvar(e)
+
+def xid_passo(agora):
+    """Roda a cada minuto. Fase 1: reinicia o minerador. Fase 2: se nao voltou a minerar, reinicia a rig (max 2 por 3 h)."""
+    out = []
+    try:
+        e = _xid_ler()
+        fase = e.get("fase", 0)
+        if fase == 0:
+            return out
+        up = float(open("/proc/uptime").read().split()[0])
+        if fase == 1 and agora - e["t0"] >= XID_ESPERA_MINER:
+            if up < XID_UPTIME_MIN:
+                e["fase"] = 0
+                _xid_salvar(e)
+                out.append("\U0001F534 Erro Xid logo depois de ligar a rig (ligada ha %d min). Nao reiniciei de novo para nao entrar em loop; isso indica overclock/placa instavel: preciso baixar o clock." % (up // 60))
+                return out
+            ult = " ".join(_sh("ls -t /var/log/miner/*/*.log 2>/dev/null | head -n1 | xargs -r tail -n 3", 8).split())[-160:]
+            _sh("miner restart </dev/null >/tmp/xid_restart.out 2>&1", 90)
+            e.update({"fase": 2, "t1": int(agora)})
+            _xid_salvar(e)
+            out.append("\U0001F7E0 Erro Xid da GPU: li o log do minerador (%s) e reiniciei o minerador. Em 4 min confiro se voltou." % (ult or "sem log"))
+        elif fase == 2 and agora - e.get("t1", agora) >= XID_ESPERA_REBOOT:
+            r = ler()
+            novos = (_sis.get("xid") or 0) > (e.get("xid0") or 0)
+            if r and r[2] > 0 and r[0] >= 120 and not novos:
+                e["fase"] = 0
+                _xid_salvar(e)
+                out.append("\u2705 Depois do erro Xid o minerador voltou a minerar (sem reiniciar a rig). Vale ajustar o overclock mesmo assim.")
+                return out
+            rb = [t for t in e.get("reboots", []) if agora - t < XID_JANELA]
+            e["reboots"] = rb
+            if len(rb) >= XID_MAX_REBOOTS or up < XID_UPTIME_MIN:
+                e["fase"] = 0
+                _xid_salvar(e)
+                out.append("\U0001F534 Erro Xid e o minerador nao voltou, mas NAO reiniciei a rig (limite de %d reinicios em 3 h atingido ou rig ligada ha pouco). Preciso de ajuda." % XID_MAX_REBOOTS)
+                return out
+            rb.append(int(agora))
+            e.update({"fase": 0, "reboots": rb})
+            _xid_salvar(e)
+            enviar("\U0001F534 Erro Xid da GPU e o minerador nao voltou: reiniciando a rig inteira agora (reinicio %d de %d em 3 h). Depois te aviso; o overclock precisa de ajuste." % (len(rb), XID_MAX_REBOOTS))
+            import subprocess
+            subprocess.Popen(["bash", "-c", "sync; sleep 5; reboot"])
     except Exception:
         pass
     return out
@@ -177,7 +265,7 @@ def main():
         dm = disco_msg(time.time())
         if dm:
             enviar(dm)
-        for sm in sistema_msgs(time.time()) + religar_msgs(time.time()):
+        for sm in sistema_msgs(time.time()) + xid_passo(time.time()) + religar_msgs(time.time()):
             enviar(sm)
         try:
             import hive_mirror, importlib
