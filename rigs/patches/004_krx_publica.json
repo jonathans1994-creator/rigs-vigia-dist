@@ -1,0 +1,21 @@
+{
+ "id": "004_krx_publica",
+ "descricao": "Rig 1: publica o fator do calibrador KRX junto da mensagem WTM fixada, para a Rig 2 usar o mesmo",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/switcher_krx_prl.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "json.dumps({\"t\": cache[\"t\"], \"coins\": cache[\"coins\"]}, separators=(\",\", \":\"))",
+   "novo": "json.dumps({\"t\": cache[\"t\"], \"coins\": cache[\"coins\"], \"krx\": _krx_pub()}, separators=(\",\", \":\"))"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def publicar_wtm(cache):",
+   "novo": "def _krx_pub():\n    \"\"\"so o fator do calibrador KRX e a hora em que foi medido (sem nada sensivel)\"\"\"\n    try:\n        j = json.load(open(\"/home/user/krx_calib.json\"))\n        return {\"f\": round(float(j[\"fator\"]), 4), \"t\": int(j[\"t\"])}\n    except Exception:\n        return None\n\n\ndef publicar_wtm(cache):"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": "005_krx_recebe_rig2",
+ "descricao": "Rig 2: usa o fator do calibrador KRX da Rig 1 (lido da mensagem WTM fixada) no trocador",
+ "rigs": [
+  "1951cc2b86b546b4"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/switcher_krx_prl.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "* AJUSTE[nome]\n",
+   "novo": "* _ajuste(nome)\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def calcular():\n",
+   "novo": "def _ajuste(nome):\n    \"\"\"fator de ajuste da moeda; o do KRX vem do calibrador diario da Rig 1 (krx_calib.json) quando valido e recente\"\"\"\n    if nome == \"KRX\":\n        try:\n            j = json.load(open(\"/home/user/krx_calib.json\"))\n            f = float(j[\"fator\"])\n            if 0.10 <= f <= 1.0 and time.time() - float(j[\"t\"]) < 3 * 86400:\n                return f\n        except Exception:\n            pass\n    return AJUSTE[nome]\n\n\ndef calcular():\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def ler_wtm_ntfy(cache):",
+   "novo": "def _krx_guarda(k):\n    \"\"\"grava o fator do KRX publicado pela Rig 1 (mesmo arquivo que o trocador le); ignora valor invalido, velho ou futuro\"\"\"\n    try:\n        f, t = float(k[\"f\"]), int(k[\"t\"])\n        if not (0.10 <= f <= 1.0) or t > time.time() + 600 or time.time() - t > 3 * 86400:\n            return\n        try:\n            antigo = json.load(open(\"/home/user/krx_calib.json\")).get(\"t\", 0)\n        except Exception:\n            antigo = 0\n        if t > antigo:\n            json.dump({\"fator\": f, \"t\": t, \"fonte\": \"rig1\"}, open(\"/home/user/krx_calib.json\", \"w\"))\n    except Exception:\n        pass\n\n\ndef ler_wtm_ntfy(cache):"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "ult = json.loads(txt[3:])",
+   "novo": "ult = json.loads(txt[3:])\n    _krx_guarda(ult.get(\"krx\"))"
+  }
+ ]
+}

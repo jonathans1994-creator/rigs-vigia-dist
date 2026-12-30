@@ -1,6 +1,6 @@
 {
- "versao": "v55",
- "seq": 55,
+ "versao": "v56",
+ "seq": 56,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -95,6 +95,11 @@
     "src": "files/feed_gate.py",
     "dst": "/home/user/feed_gate.py",
     "sha256": "bb94b9d0cda8eddf7fef7d2130ceb3c49889fab81d9c74531afb2cb6d87af653"
+   },
+   {
+    "src": "files/exaustor.py",
+    "dst": "/home/user/exaustor.py",
+    "sha256": "e7f4a33edfa1c069f4cbd5a20ead3fd7068c94cec3be70767dd5270af98e6f00"
    }
   ]
  },
@@ -118,6 +123,36 @@
    ],
    "expira": 1803859140.0,
    "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start"
+  },
+  {
+   "id": "003_exaustor_bot",
+   "src": "rigs/patches/003_exaustor_bot.json",
+   "sha256": "c329888849c090acb7c6addeea3e3a8d16b0efc296e3c3db86698d51c508d931",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Bot central da Rig 1: comandos /exaustor e /dados e ciclo de 1 min do controle dos exaustores (exaustor.py)"
+  },
+  {
+   "id": "004_krx_publica",
+   "src": "rigs/patches/004_krx_publica.json",
+   "sha256": "461c4373e11000c5765d31ce413a151d845e17f1bb4915450599fa71166e0b2d",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: publica o fator do calibrador KRX junto da mensagem WTM fixada, para a Rig 2 usar o mesmo"
+  },
+  {
+   "id": "005_krx_recebe_rig2",
+   "src": "rigs/patches/005_krx_recebe_rig2.json",
+   "sha256": "5f7ed159ff0f1f8f3410a63216a1f05e81ec2bf3391bb9320670a1eba8dd0b49",
+   "rigs": [
+    "1951cc2b86b546b4"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 2: usa o fator do calibrador KRX da Rig 1 (lido da mensagem WTM fixada) no trocador"
   }
  ],
  "teste_moeda": {
