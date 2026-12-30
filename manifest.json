@@ -1,6 +1,6 @@
 {
- "versao": "v72",
- "seq": 72,
+ "versao": "v73",
+ "seq": 73,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -213,6 +213,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: novo comando /rentabilidade (rendimento por rig e por moeda, luz descontada)"
+  },
+  {
+   "id": "012_krx_teste_7d",
+   "src": "rigs/patches/012_krx_teste_7d.json",
+   "sha256": "e0ad13a1267581f4b754fbabcbdd901d7c472c374b61eba0f48dbfc74f039d5c",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: se o fator do KRX tem mais de 7 dias, minera KRX por 6,5 h para recalibrar; fator valido por 14 dias"
   }
  ],
  "teste_moeda": {

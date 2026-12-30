@@ -1,0 +1,31 @@
+{
+ "id": "012_krx_teste_7d",
+ "descricao": "Rig 1: se o fator do KRX tem mais de 7 dias, minera KRX por 6,5 h para recalibrar; fator valido por 14 dias",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/switcher_krx_prl.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "def main():\n    _iniciar_precos()\n",
+   "novo": "TESTE_KRX = \"/home/user/krx_teste.json\"\ndef _teste_krx(atual, simular, ultima, manual):\n    \"\"\"Recalibracao do KRX: se o fator da pool tem mais de 7 dias, minera KRX por 6,5 h (1x a cada 2 dias no maximo).\n    Devolve True enquanto o teste segura a rig no KRX (nao deixa voltar ao PRL antes).\"\"\"\n    try:\n        agora = time.time()\n        try:\n            t = json.load(open(TESTE_KRX))\n        except Exception:\n            t = {}\n        if t.get(\"fim\") and agora < float(t[\"fim\"]):\n            if atual == \"KRX\" and not manual:\n                return True\n            t[\"fim\"] = 0\n            json.dump(t, open(TESTE_KRX, \"w\"))\n            return False\n        if atual != \"PRL\" or manual or agora - ultima < COOLDOWN:\n            return False\n        if agora - float(t.get(\"ultimo\", 0)) < 2 * 86400:\n            return False\n        ok = float(json.load(open(\"/home/user/krx_calib.json\"))[\"ult_ok\"])\n        if agora - ok < 7 * 86400:\n            return False\n        if not simular:\n            trocar(\"KRX\")\n        json.dump({\"inicio\": agora, \"fim\": agora + 6.5 * 3600, \"ultimo\": agora}, open(TESTE_KRX, \"w\"))\n        telegram((\"[SIMULAÇÃO] \" if simular else \"\") + \"Teste do KRX: o fator da pool tem mais de 7 dias. Vou minerar KRX por cerca de 6,5 h para medir de novo e depois o trocador decide sozinho.\")\n        return True\n    except Exception as e:\n        logging.warning(\"teste KRX: %s\", e)\n        return False\n\ndef main():\n    _iniciar_precos()\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            elif estado.get(\"manual\"):\n                logging.info(\"Modo manual (%s): troca automática pausada\", estado[\"manual\"])\n",
+   "novo": "            elif _teste_krx(atual, simular, ultima, estado.get(\"manual\")):\n                logging.info(\"Teste de recalibracao do KRX em andamento: seguro a rig no KRX\")\n                historico.clear()\n            elif estado.get(\"manual\"):\n                logging.info(\"Modo manual (%s): troca automática pausada\", estado[\"manual\"])\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "if 0.10 <= f <= 1.0 and time.time() - float(j[\"t\"]) < 3 * 86400:",
+   "novo": "if 0.10 <= f <= 1.0 and time.time() - float(j.get(\"ult_ok\", j[\"t\"])) < 14 * 86400:"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            pass\n    return AJUSTE[nome]\n",
+   "novo": "            pass\n        return 0.21   # sem fator bom da pool ha mais de 14 dias: usa o ultimo valor medido (0,35 era so o chute inicial)\n    return AJUSTE[nome]\n"
+  }
+ ]
+}
