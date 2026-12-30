@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Vigia extra (so avisa, nao mexe em nada): minerador reiniciando em loop
-# (v4: erro Xid -> reinicia minerador e, se nao voltar, a rig; resto sem mudanca)
+# (v5: erro Xid -> reinicia minerador e, se nao voltar, a rig; Rig 2 resgata a Rig 1 pela tomada)
 # e minerador sem nenhum share aceito por muito tempo.
 import json, os, sys, time
 sys.path.insert(0, "/home/user")
@@ -192,6 +192,59 @@ def xid_passo(agora):
     return out
 
 
+# ---- resgate da Rig 1 (roda so na Rig 2, a que tem energia_r2.py): se a tomada da Rig 1 fica ligada mas com consumo baixo por 30 min, corta e religa ----
+RES_EST, RES_OFF = "/home/user/resgate_r1.json", "/home/user/resgate_off"
+RES_WATTS, RES_MIN, RES_MAX, RES_JANELA, RES_PAUSA = 300, 30 * 60, 2, 3 * 3600, 20 * 60
+_res = {"t": 0}
+
+def resgate_msgs(agora):
+    """Rig 1 e a que o bot mora: se ela travar de vez, a Rig 2 (outro local) faz o 'desliga e liga' pela tomada Tuya. Max 2 por 3 h. Arquivo resgate_off desliga a regra."""
+    out = []
+    try:
+        if not os.path.exists("/home/user/energia_r2.py") or os.path.exists(RES_OFF) or agora - _res["t"] < 60:
+            return out
+        _res["t"] = agora
+        try:
+            e = json.load(open(RES_EST))
+        except Exception:
+            e = {"baixo_desde": None, "ciclos": []}
+        for l in open("/home/user/.env"):
+            if "=" in l and not l.startswith("#"):
+                k, v = l.strip().split("=", 1)
+                os.environ.setdefault(k, v.strip().strip(chr(34)).strip(chr(39)))
+        import tomada as tm
+        est, w = tm.estado("rig1")
+        if est != "ligada" or w is None or w >= RES_WATTS:
+            e["baixo_desde"] = None
+            json.dump(e, open(RES_EST, "w"))
+            return out
+        if not e.get("baixo_desde"):
+            e["baixo_desde"] = int(agora)
+            json.dump(e, open(RES_EST, "w"))
+            return out
+        if agora - e["baixo_desde"] < RES_MIN:
+            json.dump(e, open(RES_EST, "w"))
+            return out
+        ciclos = [t for t in e.get("ciclos", []) if agora - t < RES_JANELA]
+        if len(ciclos) >= RES_MAX or (ciclos and agora - ciclos[-1] < RES_PAUSA):
+            e["ciclos"] = ciclos
+            json.dump(e, open(RES_EST, "w"))
+            if agora - e.get("av_lim", 0) > 6 * 3600:
+                e["av_lim"] = int(agora); json.dump(e, open(RES_EST, "w"))
+                out.append("\U0001F534 A Rig 1 continua parada (consumo %d W) mas ja fiz %d desliga/liga nas ultimas 3 h; nao vou insistir. Precisa de voce." % (w, len(ciclos)))
+            return out
+        ok1, m1 = tm.comando("rig1", False)
+        time.sleep(15)
+        ok2, m2 = tm.comando("rig1", True)
+        ciclos.append(int(agora))
+        e.update({"ciclos": ciclos, "baixo_desde": None})
+        json.dump(e, open(RES_EST, "w"))
+        out.append("\U0001F6A8 A Rig 1 ficou %d min ligada mas parada (%d W). Fiz o desliga e liga pela tomada a partir da Rig 2 (%s). Em alguns minutos confira se voltou a minerar." % (RES_MIN // 60, w, "ok" if (ok1 and ok2) else "a tomada recusou um dos comandos"))
+    except Exception:
+        pass
+    return out
+
+
 # ---- auto-religar: minerador parado ha mais de 5 min (sem tela 'miner' e sem teste do atualizador) ----
 _aut = {"desde": None, "ult": 0, "n": 0}
 AUT_ESPERA, AUT_INTERVALO = 300, 1800
@@ -265,7 +318,7 @@ def main():
         dm = disco_msg(time.time())
         if dm:
             enviar(dm)
-        for sm in sistema_msgs(time.time()) + xid_passo(time.time()) + religar_msgs(time.time()):
+        for sm in sistema_msgs(time.time()) + xid_passo(time.time()) + resgate_msgs(time.time()) + religar_msgs(time.time()):
             enviar(sm)
         try:
             import hive_mirror, importlib
