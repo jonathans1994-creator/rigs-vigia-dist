@@ -1,0 +1,21 @@
+{
+ "id": "007_info_log",
+ "descricao": "Bot central da Rig 1: comando /log (ultimas linhas do log do minerador, sem segredos)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "if c in (\"/oc\", \"/sis\"): return _info(txt, chat)",
+   "novo": "if c in (\"/oc\", \"/sis\", \"/log\"): return _info(txt, chat)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "resumo da rig: tempo ligada, erros Xid, minerador\"",
+   "novo": "resumo da rig: tempo ligada, erros Xid, minerador\\n/log [rig] - ultimas linhas do log do minerador (sem dados secretos)\""
+  }
+ ]
+}

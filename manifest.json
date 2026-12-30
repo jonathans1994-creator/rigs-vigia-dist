@@ -1,6 +1,6 @@
 {
- "versao": "v62",
- "seq": 62,
+ "versao": "v63",
+ "seq": 63,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "e25f2be7f6e18aa5b4d6438e2dcb43507592fff5de29aeba6773552a5a7561d7"
+    "sha256": "f12cecb19103f8fd5c84505b8fd526049fd8ad1e48e6550f543f413aa0276f89"
    },
    {
     "src": "files/rigs_update.py",
@@ -163,6 +163,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Bot central da Rig 1: comandos /oc e /sis (leitura de clocks/estado de qualquer rig, lista fixa de pedidos)"
+  },
+  {
+   "id": "007_info_log",
+   "src": "rigs/patches/007_info_log.json",
+   "sha256": "307f1b8ba60591c3e829f3f3eb9b8d4be831293306d5a5d60f63d6f46846f36e",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Bot central da Rig 1: comando /log (ultimas linhas do log do minerador, sem segredos)"
   }
  ],
  "teste_moeda": {

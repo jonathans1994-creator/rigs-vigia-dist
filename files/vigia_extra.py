@@ -246,7 +246,7 @@ def resgate_msgs(agora):
 
 
 # ---- perguntas pelo bot (/oc, /sis): so leitura, lista fixa; o bot central pede por ntfy e a rig responde no Telegram ----
-INFO_TIPOS = ("oc", "sis")
+INFO_TIPOS = ("oc", "sis", "log")
 INFO_OC_CONF, INFO_OC_LOG = "/hive-config/nvidia-oc.conf", "/var/log/nvidia-oc.log"
 INFO_IDS = "/home/user/info_ids.json"
 INFO_MEM_ALVO = 405          # clock de memoria esperado no PRL (MHz)
@@ -331,19 +331,46 @@ def coleta_sis():
     mi = ("minerador %s, %.1f MH/s, %d shares aceitos, ligado ha %d min" % (r[3], r[2] / 1000.0 if r[2] > 1e4 else r[2], r[1], r[0] // 60)) if r else "sem leitura recente do minerador"
     return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, xid, ult, mi)
 
+def coleta_log():
+    """Ultimas linhas do log do minerador que esta rodando (ou do mais recente), sem dados secretos. So leitura."""
+    import re
+    arqs = [a for a in _sh("ls -t /var/log/miner/*/*.log 2>/dev/null | grep -v -E '_head|hive-agent'", 8).split("\n") if a.strip()]
+    if not arqs:
+        return "Nao achei log de minerador."
+    arq = arqs[0].strip()
+    t = _sh("tail -n 60 '%s' 2>/dev/null" % arq, 8)
+    sec = re.compile(r"wallet|user|pass|token|login|auth|worker|address|stratum\+|://", re.I)
+    ansi = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\[[0-9;]*m")
+    out = []
+    for l in t.splitlines():
+        l = ansi.sub("", l).strip()
+        if not l or sec.search(l):
+            continue
+        out.append(re.sub(r"[A-Za-z0-9]{24,}", "<x>", l)[:150])
+    ls = out[-14:]
+    try:
+        idade = int(time.time() - os.path.getmtime(arq))
+    except Exception:
+        idade = -1
+    cab = "Log %s (ultima escrita ha %d s)" % (arq.split("/")[-2], idade)
+    return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas legiveis)")
+
+def _info_texto(tipo):
+    return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())
+
 def cmd_info(txt):
     """Lado do bot central (Rig 1): /oc ou /sis [rig1|rig2|rig3|todas]. Rig 1 responde na hora; as outras recebem um pedido por ntfy."""
     import urllib.request
     p = txt.strip().split()
     tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
     if tipo not in INFO_TIPOS:
-        return "Uso: /oc ou /sis [rig1|rig2|rig3|todas]"
+        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|todas]"
     alvo = (p[1].lower() if len(p) > 1 else "todas")
     if alvo not in ("rig1", "rig2", "rig3", "todas"):
         return "Rig invalida. Use rig1, rig2, rig3 ou todas."
     out = []
     if alvo in ("rig1", "todas"):
-        out.append("Rig 1:\n" + (coleta_oc() if tipo == "oc" else coleta_sis()))
+        out.append("Rig 1:\n" + _info_texto(tipo))
     pedidas = [r for r in ("rig2", "rig3") if alvo in (r, "todas")]
     top = _info_topico()
     for r in pedidas:
@@ -385,8 +412,8 @@ def info_passo(agora):
                 continue
             vistos = (vistos + [j.get("id")])[-50:]
             json.dump(vistos, open(INFO_IDS, "w"))
-            txt = coleta_oc() if j["p"] == "oc" else coleta_sis()
-            enviar("[%s] %s" % (meu, ("/oc" if j["p"] == "oc" else "/sis") + "\n" + txt))
+            txt = _info_texto(j["p"])
+            enviar("[%s] %s" % (meu, "/" + j["p"] + "\n" + txt))
     except Exception:
         pass
     return []
@@ -411,7 +438,11 @@ def religar_msgs(agora):
         if _aut["desde"] is None:
             _aut["desde"] = agora
             return out
-        if agora - _aut["desde"] < AUT_ESPERA or agora - _aut["ult"] < AUT_INTERVALO:
+        try:   # logo depois do atualizador de mineradores (estado mexido ha <15 min) espera so 90 s
+            esp = 90 if agora - os.path.getmtime("/home/user/vigia_estado.json") < 900 else AUT_ESPERA
+        except Exception:
+            esp = AUT_ESPERA
+        if agora - _aut["desde"] < esp or agora - _aut["ult"] < AUT_INTERVALO:
             return out
         if time.strftime("%Y%m%d", time.localtime(agora)) != _aut.get("dia"):
             _aut["dia"] = time.strftime("%Y%m%d", time.localtime(agora)); _aut["n"] = 0
