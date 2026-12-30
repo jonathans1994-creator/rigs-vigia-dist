@@ -495,6 +495,23 @@ def coleta_oc():
         saida.append("Log do Hive: " + trav)
     return "\n".join(saida)
 
+def _vers_info():
+    """Linhas extras do /sis: vigia de versoes (em teste ha quanto tempo) e o ultimo reinicio de minerador que ele fez. So leitura."""
+    import re as _re
+    out = []
+    try:
+        ps = _sh("ps -eo etime,args | grep -E 'vigia_versoes' | grep -v grep | head -n1", 8).strip()
+        if ps:
+            out.append("Vigia de versoes rodando ha %s (teste de versao de minerador em andamento; pode reiniciar o minerador)." % ps.split()[0])
+        ult = [l for l in _sh("tail -n 40 /home/user/vigia.log 2>/dev/null", 8).splitlines() if "miner restart" in l or "miner start" in l]
+        if ult:
+            l = _re.sub(r"\x1b\[[0-9;]*m|\[[0-9;]*m", "", ult[-1]).strip()
+            l = _re.sub(r"[A-Za-z0-9]{24,}", "<x>", l)[:140]
+            out.append("Ultimo reinicio feito pelo vigia de versoes: " + l)
+    except Exception:
+        pass
+    return ("\n" + "\n".join(out)) if out else ""
+
 def coleta_sis():
     """Resumo da rig: ligada ha quanto tempo, carga, disco, erros Xid (com data do ultimo) e minerador. So leitura."""
     try:
@@ -515,7 +532,7 @@ def coleta_sis():
         mi = ("minerador CPU: %.1f kH/s, %d aceitos, %d rejeitados" % ((r.get("tot") or 0) / 1000.0, r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
     except Exception:
         mi = "sem leitura recente do minerador"
-    return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi)
+    return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi) + _vers_info()
 
 def coleta_log():
     """Ultimas linhas do log do minerador que esta rodando (ou do mais recente), sem dados secretos. So leitura."""
