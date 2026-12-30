@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v16 (30/12: as 3 moedas em igualdade, sem regra especial de saida do Xelis) ; v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import math, json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -25,7 +25,6 @@ COINS = {
     "xel": {"id": "459-xel-xelishashv3", "url": "xel-br.kryptex.network:7019", "urls": ["xel-br.kryptex.network:7019"], "nome": "Xelis (XEL)", "taxa": 0.015, "prio": 2,
             "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
-SAIDA_XELIS_PCT = 0.07       # v14: XMR/Tari precisam render 7% a mais que o Xelis para sair dele
 MARGEM_MIN = 0.20          # piso: vale mais que o valor salvo em cpu_sw.json (as rigs ja tem 0.15 gravado)
 MIN_TROCA_MIN = 3600       # v15: 1 h entre trocas (igual as GPUs; antes 3 h)
 VOTOS = 3                  # v15: verificacoes seguidas a favor da mesma moeda (a cada ~10 min)
@@ -322,24 +321,12 @@ def verifica_share(est, cfg):
     return True
 
 def escolhe(atual, sc, livres, cfg):
-    """Prioridade (pedido do dono): XMR e Tari primeiro, Xelis por ultimo.
-    - entre XMR e Tari: so troca se a outra rende margem% a mais que a atual
-    - de XMR/Tari para Xelis: Xelis precisa render margem% a mais que a MELHOR de XMR/Tari
-    - saindo do Xelis: volta para XMR/Tari se a melhor delas render pelo menos (1-saida)% do Xelis (diferenca pequena ja basta)"""
-    m = cfg["margem"]; saida = cfg.get("saida_xelis", 0.0)
-    prio = lambda c: COINS[c]["prio"] if c in COINS else 9
-    p1 = {c: v for c, v in livres.items() if prio(c) == 1}
-    p2 = {c: v for c, v in livres.items() if prio(c) > 1}
-    mb = max(p1, key=p1.get) if p1 else None
-    if prio(atual) > 1:                      # esta no Xelis (ou similar)
-        if mb and p1[mb] >= sc[atual] * (1 + SAIDA_XELIS_PCT): return mb   # so sai do Xelis se as outras pagam de verdade mais (v14)
-        return atual
-    # esta em XMR/Tari
-    if mb and mb != atual and p1[mb] >= sc[atual] * (1 + m): return mb
-    if p2:
-        xb = max(p2, key=p2.get)
-        base = max(sc[atual], p1[mb]) if mb else sc[atual]
-        if p2[xb] >= base * (1 + m): return xb
+    """v16 (30/12, pedido do dono): XMR, Tari e Xelis em igualdade. Sem prioridade nem regra especial de saida:
+    troca para a que rende mais, so se render margem% a mais que a moeda atual (mesma margem para qualquer par)."""
+    m = cfg["margem"]
+    if not livres: return atual
+    mb = max(livres, key=livres.get)
+    if mb != atual and livres[mb] >= sc[atual] * (1 + m): return mb
     return atual
 
 def main():
@@ -397,7 +384,7 @@ def main():
     if agora() - est.get("ultima_troca", 0) < minimo: log("3 votos ok mas ainda dentro do intervalo minimo entre trocas"); return 0
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
     ganho = sc[melhor] / sc[atual] - 1; est['voto'] = {}
-    troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido (diferença menor que 2%%); volto para a de prioridade maior", est)
+    troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido", est)
     return 0
 
 def trava():

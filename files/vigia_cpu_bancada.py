@@ -593,7 +593,7 @@ def coleta_sis():
             ult = " Ultimo Xid: codigo %s em %s." % (m.group(2), m.group(1)[4:16])
     try:
         r = ler()
-        mi = ("\u26cf minerador \u00b7 %s \u00b7 %d aceitos \u00b7 %d rejeitados" % (fm(r.get("tot") or 0), r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
+        mi = ("\u26cf minerador \u00b7 %s \u00b7 %d aceitos \u00b7 %d recusados" % (fm(r.get("tot") or 0), r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
     except Exception:
         mi = "sem leitura recente do minerador"
     return "\U0001F5A5 Sistema\nLigada h\u00e1 %dh%02d \u00b7 carga %s \u00b7 disco %d%%\nXid (driver da GPU) desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi) + _vers_info()
