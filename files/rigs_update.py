@@ -340,6 +340,11 @@ def main(argv):
         for a, tmp in novos:
             try: os.remove(tmp)
             except Exception: pass
+        if isinstance(e, ValueError) and str(e).startswith("hash nao confere") and est.get("lag_n", 0) < 6:
+            # o GitHub ainda serve o arquivo antigo (atraso de alguns minutos): tenta de novo na proxima rodada, sem marcar a versao como ruim
+            est["lag_n"] = est.get("lag_n", 0) + 1; salvar(est)
+            log("arquivo ainda nao chegou ao GitHub (%d); tento de novo" % est["lag_n"]); return 0
+        est["lag_n"] = 0
         est["ruim"] = {"versao": man.get("versao"), "ts": time.time()}; salvar(est)
         aviso("⚠️ Atualização do vigia NÃO aplicada (%s): %s. Nada foi alterado." % (man.get("versao"), type(e).__name__))
         return 1
@@ -363,7 +368,7 @@ def main(argv):
         est["ruim"] = {"versao": man.get("versao"), "ts": time.time()}; salvar(est)
         aviso("⚠️ Atualização do vigia (%s) falhou e voltei ao anterior: %s." % (man.get("versao"), e))
         return 1
-    est["versao"] = man.get("versao"); est["seq"] = seq; est["quando"] = time.strftime("%d/%m %H:%M"); est.pop("ruim", None); salvar(est)
+    est["versao"] = man.get("versao"); est["seq"] = seq; est["quando"] = time.strftime("%d/%m %H:%M"); est.pop("ruim", None); est["lag_n"] = 0; salvar(est)
     aviso("🔄 Vigia atualizado (%s): %s. Minerador não foi tocado." % (man.get("versao"), ", ".join(os.path.basename(a["dst"]) for a, _ in novos)))
     return 0
 
