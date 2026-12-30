@@ -6,11 +6,12 @@
 # Niveis: 0 = tudo desligado | 1 = so o "exaustor 2" (tira o ar) | 2 = emergencia: "exaustor 1" (puxa) + "exaustor 2".
 import json, os, socket, time
 
-VERSAO = "2"
+VERSAO = "3"
 H = "/home/user/"
 HIST = H + "central/hist.jsonl"
 EST = H + "exaustor_estado.json"
 LOG = H + "exaustor_log.jsonl"
+HISTORICO = H + "exaustor_testes.jsonl"
 IDS = H + "exaustor_ids.json"
 RIG = "RigCasa3070"
 CASA = ("rig1", "rig3")
@@ -321,6 +322,12 @@ def _f(x, casas=1):
     return "-" if x is None else ("%." + str(casas) + "f") % x
 
 
+def _frase(g1, g2):
+    a = "Exaustor 2 baixou %s C" % _f(g1) if g1 >= 0 else "Exaustor 2: placas ficaram %s C mais quentes" % _f(-g1)
+    b = "ligar o 1 junto baixou mais %s C" % _f(g2) if g2 >= 0 else "ligar o 1 junto deixou %s C mais quente" % _f(-g2)
+    return a + "; " + b + "."
+
+
 def recomendar(res):
     """res = [A(tudo off), B(so 2), C(1+2)] com estatisticas."""
     if len(res) < 3 or any(r is None or r.get("T") is None for r in res):
@@ -333,7 +340,7 @@ def recomendar(res):
         L.append("Ventoinhas das placas: %s | %s | %s %%" % (_f(fa, 0), _f(fb, 0), _f(fc, 0)))
     cs = [(r.get("c1"), r.get("c3")) for r in res]
     L.append("Processadores Rig 1 / Rig 3 (C): %s | %s | %s" % tuple("%s/%s" % (_f(a, 0), _f(b, 0)) for a, b in cs))
-    L.append("Exaustor 2 baixou %s C; ligar o 1 junto baixou mais %s C." % (_f(g1), _f(g2)))
+    L.append(_frase(g1, g2))
     if g1 < 1.0:
         L.append("Hoje o exaustor 2 pouco muda: so vale como seguranca.")
     elif g2 < 1.5:
@@ -370,11 +377,103 @@ def passo_teste(e, cfg, T):
         if t["i"] >= len(t["fases"]):
             txt = recomendar(t["res"])
             e["ultimo_teste"] = {"t": int(agora()), "res": t["res"], "txt": txt}
+            guarda_historico(e, t["res"])
             e["teste"] = None
             anota(e, "teste concluido")
             avisar("Teste dos exaustores concluido.\n" + txt)
+            d = e.get("diario")
+            if t.get("diario") and d and dia_str() >= d.get("ate", ""):
+                avisar("Fim da semana de testes dos exaustores.\n" + resumo_semana(e))
             return None
     return t["fases"][t["i"]], "teste A/B (fase %d/3)" % (t["i"] + 1)
+
+
+# ---------- teste diario ----------
+def brt(t=None):
+    """Hora de Brasilia (UTC-3, sem horario de verao)."""
+    return time.gmtime((agora() if t is None else t) - 3 * 3600)
+
+
+def dia_str(t=None):
+    g = brt(t)
+    return "%04d-%02d-%02d" % (g.tm_year, g.tm_mon, g.tm_mday)
+
+
+def guarda_historico(e, res):
+    """Guarda o resultado do teste (so numeros) no estado e num arquivo de historico."""
+    reg = {"dia": dia_str(), "t": int(agora()),
+           "res": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in (r or {}).items()} for r in res]}
+    e["historico"] = (e.get("historico") or [])[-29:] + [reg]
+    try:
+        with open(HISTORICO, "a") as f:
+            f.write(json.dumps(reg, separators=(",", ":")) + "\n")
+    except OSError:
+        pass
+    return reg
+
+
+def texto_historico(e):
+    H = e.get("historico") or []
+    if not H:
+        return "Ainda nao ha testes guardados."
+    L = ["Testes guardados (placas off | so 2 | 1+2; ventoinha %; ganho do 2; ganho do 1):"]
+    for h in H[-10:]:
+        r = h.get("res") or []
+        if len(r) < 3 or any(not x or x.get("T") is None for x in r):
+            L.append("%s: incompleto" % h.get("dia"))
+            continue
+        A, B, C = r[0]["T"], r[1]["T"], r[2]["T"]
+        L.append("%s: %s | %s | %s C; vent %s|%s|%s; 2: %+.1f; 1: %+.1f" % (
+            h.get("dia"), _f(A), _f(B), _f(C), _f(r[0].get("fan"), 0), _f(r[1].get("fan"), 0), _f(r[2].get("fan"), 0), A - B, B - C))
+    return "\n".join(L)
+
+
+def resumo_semana(e):
+    H = [h for h in (e.get("historico") or []) if len(h.get("res") or []) >= 3 and all(x and x.get("T") is not None for x in h["res"])]
+    if len(H) < 2:
+        return "Poucos testes completos para resumir (%d)." % len(H)
+    n = float(len(H))
+    A = sum(h["res"][0]["T"] for h in H) / n
+    B = sum(h["res"][1]["T"] for h in H) / n
+    C = sum(h["res"][2]["T"] for h in H) / n
+    amax = max(h["res"][0].get("Tmax") or 0 for h in H)
+    g1 = sum(h["res"][0]["T"] - h["res"][1]["T"] for h in H) / n
+    g2 = sum(h["res"][1]["T"] - h["res"][2]["T"] for h in H) / n
+    melhor1 = sum(1 for h in H if h["res"][0]["T"] - h["res"][1]["T"] >= 1.0)
+    melhor2 = sum(1 for h in H if h["res"][1]["T"] - h["res"][2]["T"] >= 1.5)
+    L = ["Resumo de %d testes do meio-dia:" % len(H),
+         "Placas (media): tudo off %s | so exaustor 2 %s | os dois %s C (maximo sem exaustor %s)" % (_f(A), _f(B), _f(C), _f(amax, 0)),
+         "Exaustor 2 baixou em media %s C (ajudou 1 C ou mais em %d de %d dias)." % (_f(g1), melhor1, len(H)),
+         "Ligar o 1 junto mudou %s C na media (ajudou 1,5 C ou mais em %d de %d dias)." % (_f(g2), melhor2, len(H))]
+    L.append("Custo: cada exaustor 125 W; 3 kWh por dia ligado 24 h.")
+    return "\n".join(L)
+
+
+def diario_ativo(e):
+    d = e.get("diario")
+    return bool(d) and dia_str() <= d.get("ate", "")
+
+
+def tenta_teste_diario(e, cfg, T):
+    d = e.get("diario")
+    if not d or not diario_ativo(e) or e.get("teste") or e.get("manual_ate"):
+        return
+    g = brt()
+    hoje = dia_str()
+    if hoje in (e.get("diario_feito") or []):
+        return
+    ini = d.get("hora", 12) * 60 + d.get("min", 0)
+    agora_min = g.tm_hour * 60 + g.tm_min
+    if not (ini <= agora_min < ini + 90):   # janela de 90 min: se faltou luz, ainda tenta depois
+        return
+    if T is None or T < 50:                  # sem leitura ou rigs paradas: nao vale como teste
+        return
+    if T >= cfg["teste_abort"] - 6:          # ja esta quente demais para deixar tudo desligado
+        return
+    e["teste"] = {"fases": [0, 1, 2], "i": 0, "ini": int(agora()), "res": [], "diario": True}
+    e["diario_feito"] = (e.get("diario_feito") or [])[-9:] + [hoje]
+    anota(e, "teste diario iniciado")
+    avisar("Teste diario dos exaustores iniciado (%s). 15 min tudo desligado, 15 min so o 2, 15 min os dois." % hoje)
 
 
 # ---------- ciclo ----------
@@ -415,6 +514,7 @@ def tick():
         e["alerta_teto"] = int(agora())
         avisar("\U0001F6A8 Placas da sala em %d C mesmo com os exaustores. Veja a sala." % T)
     if modo == "auto" and "nivel" in e and not e.get("manual_ate"):
+        tenta_teste_diario(e, cfg, T)
         pt = passo_teste(e, cfg, T)
         if pt is not None:
             n, motivo = pt
@@ -443,6 +543,8 @@ def texto_status(e, cfg):
     L.append("Agora: %s" % {0: "tudo desligado", 1: "so exaustor 2 (tira o ar)", 2: "EMERGENCIA, exaustor 1 e 2", None: "?"}.get(n, "?"))
     if e.get("teste"):
         L.append("Teste A/B em andamento: fase %d/3, desde %s" % (e["teste"]["i"] + 1, hhmm(e["teste"]["ini"])))
+    if diario_ativo(e):
+        L.append("Teste diario: todo dia as %02d:00 ate %s" % (e["diario"].get("hora", 12), e["diario"]["ate"]))
     if e.get("trava_ate", 0) > agora():
         L.append("Travado ligado ate %s (voltou quente)" % hhmm(e["trava_ate"]))
     if e.get("manual_ate"):
@@ -496,6 +598,26 @@ def comando(txt):
         salvar_est(e)
         return ("Teste A/B iniciado: %d min com tudo desligado, %d min so exaustor 2, %d min com os dois. "
                 "Aborta sozinho se as placas chegarem a %d C." % (cfg["teste_min"], cfg["teste_min"], cfg["teste_min"], cfg["teste_abort"]))
+    if a[0] == "diario":
+        sub = a[1] if len(a) > 1 else "status"
+        if sub == "off":
+            e["diario"] = None
+            salvar_est(e)
+            return "Teste diario desligado."
+        if sub == "on":
+            dias = int(a[2]) if len(a) > 2 and a[2].isdigit() and 1 <= int(a[2]) <= 31 else 7
+            hora = int(a[3]) if len(a) > 3 and a[3].isdigit() and 0 <= int(a[3]) <= 20 else 12
+            ate = dia_str(agora() + (dias - 1) * 86400)
+            e["diario"] = {"ate": ate, "hora": hora, "min": 0}
+            e["modo"] = "auto"
+            salvar_est(e)
+            return "Teste diario ligado: todo dia as %02d:00 por %d dias (ate %s). Cada um dura 45 min." % (hora, dias, ate)
+        d = e.get("diario")
+        if not d:
+            return "Teste diario desligado. Para ligar: /exaustor diario on 7"
+        return "Teste diario: todo dia as %02d:00 ate %s. Feitos: %s" % (d.get("hora", 12), d.get("ate"), ", ".join(e.get("diario_feito") or []) or "nenhum")
+    if a[0] in ("historico", "semana"):
+        return texto_historico(e) + ("\n" + resumo_semana(e) if a[0] == "semana" else "")
     if a[0] == "auto":
         e["modo"], e["manual_ate"] = "auto", 0
         salvar_est(e)
@@ -529,4 +651,4 @@ def comando(txt):
     if a[0] == "resultado":
         u = e.get("ultimo_teste")
         return u["txt"] if u else "Ainda nao houve teste completo."
-    return "Use: /exaustor | /exaustor teste | teste parar | auto | pausar | manual 0/1/2 | limites 70 62 78 [min] [min_emerg] | resultado"
+    return "Use: /exaustor | /exaustor teste | teste parar | auto | pausar | manual 0/1/2 | limites 70 62 78 [min] [min_emerg] | resultado | diario on 7 | diario off | historico | semana"
