@@ -269,6 +269,53 @@ def _f(x):
     except Exception:
         return None
 
+INFO_AMD_CONF, INFO_DRM = "/hive-config/amd-oc.conf", "/sys/class/drm"
+
+def _lin(p):
+    try:
+        return open(p).read().strip()
+    except Exception:
+        return ""
+
+def _dpm_atual(p):
+    """pp_dpm_sclk/mclk: devolve o clock marcado com '*' (o atual), ex. '1266Mhz'."""
+    for l in _lin(p).splitlines():
+        if l.strip().endswith("*"):
+            return l.split(":")[-1].replace("*", "").strip()
+    return "?"
+
+def coleta_oc_amd():
+    """Rigs AMD: clock de nucleo/memoria atual, potencia, temperatura, ventoinha e uso (leitura direta do sistema) + o que o Hive manda aplicar."""
+    import glob
+    linhas = []
+    for c in sorted(glob.glob(INFO_DRM + "/card[0-9]"), key=lambda x: int(x[-1])):
+        d = c + "/device"
+        if _lin(d + "/vendor") != "0x1002":
+            continue
+        hw = (glob.glob(d + "/hwmon/hwmon*") or [None])[0]
+        tp = _f(_lin(hw + "/temp1_input")) if hw else None
+        pw = _f(_lin(hw + "/power1_average")) if hw else None
+        fan = _lin(hw + "/fan1_input") if hw else ""
+        uso = _lin(d + "/gpu_busy_percent")
+        linhas.append("GPU%s AMD: nucleo %s, mem %s, %s W, %s C, fan %s rpm, uso %s%%" % (
+            c[-1], _dpm_atual(d + "/pp_dpm_sclk"), _dpm_atual(d + "/pp_dpm_mclk"),
+            ("%d" % (pw / 1e6)) if pw else "?", ("%d" % (tp / 1000)) if tp else "?", fan or "?", uso or "?"))
+    if not linhas:
+        return "Sem leitura de GPU (nem Nvidia nem AMD) nesta rig."
+    cfg = []
+    try:
+        import re
+        for l in open(INFO_AMD_CONF):
+            m = re.match(r'^([A-Z_0-9]+)="?([^"]*)"?\s*$', l.strip())
+            if m and m.group(2).strip():
+                cfg.append("%s=%s" % (m.group(1), m.group(2).strip()))
+    except Exception:
+        pass
+    saida = ["GPUs AMD (sem meta de 405 MHz, isso vale so para o PRL das Nvidia):"] + linhas
+    if cfg:
+        saida.append("Hive manda aplicar: " + ", ".join(cfg[:14]))
+    return "\n".join(saida)
+
 def coleta_oc():
     """Clock de memoria/nucleo, estado, potencia e temperatura de cada placa Nvidia + o que o Hive manda aplicar. So leitura."""
     q = "index,name,pstate,clocks.mem,clocks.max.mem,clocks.sm,power.draw,power.limit,temperature.gpu,fan.speed,utilization.gpu"
@@ -285,7 +332,7 @@ def coleta_oc():
             fora.append("placa %s em %s MHz" % (idx, mem))
         linhas.append("GPU%s %s: mem %s MHz (%s), nucleo %s MHz, %s W, %s C, fan %s%%, uso %s%%" % (idx, nome, mem, ps, sm, (pw.split(".")[0] if pw else "?"), tp, fan, ut))
     if not linhas:
-        return "Sem leitura de GPU Nvidia nesta rig (nvidia-smi nao respondeu ou a rig e AMD)."
+        return coleta_oc_amd()
     cfg = []
     try:
         import re

@@ -1,6 +1,6 @@
 {
- "versao": "v63",
- "seq": 63,
+ "versao": "v64",
+ "seq": 64,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "f12cecb19103f8fd5c84505b8fd526049fd8ad1e48e6550f543f413aa0276f89"
+    "sha256": "c6b01b956fb781c8a4ac01dbb1126e7a469cd3e4ed4b0c6c1ef4c8c6004c80a2"
    },
    {
     "src": "files/rigs_update.py",
