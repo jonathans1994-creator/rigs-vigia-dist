@@ -1,6 +1,6 @@
 {
- "versao": "v73",
- "seq": 73,
+ "versao": "v74",
+ "seq": 74,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -223,6 +223,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: se o fator do KRX tem mais de 7 dias, minera KRX por 6,5 h para recalibrar; fator valido por 14 dias"
+  },
+  {
+   "id": "013_rentabilidade_parede",
+   "src": "rigs/patches/013_rentabilidade_parede.json",
+   "sha256": "8526362cadabbcaba8044fb5bb9169648c51fe00d37b4eeeb55262877d5fcb06",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade usa a potencia da tomada (parede) e rotula o 2o minerador"
   }
  ],
  "teste_moeda": {

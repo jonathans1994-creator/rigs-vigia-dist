@@ -1,0 +1,36 @@
+{
+ "id": "013_rentabilidade_parede",
+ "descricao": "Rig 1: /rentabilidade usa a potencia da tomada (parede) e rotula o 2o minerador",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "        por = {}\n        cpu = {}\n",
+   "novo": "        por = {}\n        cpu = {}\n        try:\n            H = _hist(r)\n        except Exception:\n            H = []\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                if s.get(\"w\"):\n                    d[\"w\"].append(s[\"w\"])\n",
+   "novo": "                w = _plug(H, s[\"t\"]) or ((s.get(\"w\") or 0) + (83 if r == \"rig2\" and s.get(\"w\") else 0))\n                if w > 5:\n                    d[\"w\"].append(w)\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                L.append(\"\\U0001F5A5 CPU \\u00b7 %s \\u00b7 %s \\u2192 R$ %s (luz j\\u00e1 inclu\\u00edda acima)\" % (html.escape(a), fh(khs), virg(\"%.2f\" % (khs * k[a]))))",
+   "novo": "                L.append(\"\\U0001F5A5 %s \\u00b7 %s \\u00b7 %s \\u2192 R$ %s (luz j\\u00e1 inclu\\u00edda acima)\" % (rot, html.escape(a), fh(khs), virg(\"%.2f\" % (khs * k[a]))))"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                L.append(\"\\U0001F5A5 CPU \\u00b7 %s \\u00b7 %s\" % (html.escape(a), fh(khs)))",
+   "novo": "                L.append(\"\\U0001F5A5 %s \\u00b7 %s \\u00b7 %s\" % (rot, html.escape(a), fh(khs)))"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            khs = _rent_med(v)\n",
+   "novo": "            khs = _rent_med(v)\n            rot = \"CPU\" if a == \"XMR\" else \"2\\u00ba minerador\"\n"
+  }
+ ]
+}
