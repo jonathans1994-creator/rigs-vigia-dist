@@ -6,7 +6,7 @@
 # Niveis: 0 = tudo desligado | 1 = so o "exaustor 2" (tira o ar) | 2 = emergencia: "exaustor 1" (puxa) + "exaustor 2".
 import json, os, socket, time
 
-VERSAO = "1"
+VERSAO = "2"
 H = "/home/user/"
 HIST = H + "central/hist.jsonl"
 EST = H + "exaustor_estado.json"
@@ -16,8 +16,8 @@ RIG = "RigCasa3070"
 CASA = ("rig1", "rig3")
 NOME = {"saida": "exaustor 2", "entrada": "exaustor 1"}
 PADRAO = {"liga": 70, "desliga": 62, "emerg": 78, "volta_emerg": 72, "min_on": 15, "min_on_emerg": 30,
-          "janela_quente": 15, "trava_max_h": 12, "velho_min": 6, "alerta_max": 82,
-          "teste_min": 15, "teste_abort": 74, "pausa_manual_min": 60}
+          "janela_quente": 15, "trava_max_h": 168, "emerg_max_h": 2, "velho_min": 6, "alerta_max": 82,
+          "teste_min": 15, "teste_abort": 80, "pausa_manual_min": 60}
 _AGORA = [None]
 
 
@@ -234,6 +234,8 @@ def alvo(e, cfg, T):
     if n == 2:
         if t - e.get("desde", 0) < cfg["min_on_emerg"] * 60:
             return 2, "emergencia: segurando %d min" % cfg["min_on_emerg"]
+        if t - e.get("desde", 0) >= cfg["emerg_max_h"] * 3600:   # so a emergencia (1+2) tem limite de tempo
+            return 1, "limite de %d h da emergencia: volto so ao exaustor 2" % cfg["emerg_max_h"]
         if T > cfg["volta_emerg"]:
             return 2, "ainda quente (%d C)" % T
         return 1, "esfriou (%d C): volto so ao exaustor 2" % T

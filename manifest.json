@@ -1,6 +1,6 @@
 {
- "versao": "v53",
- "seq": 53,
+ "versao": "v54",
+ "seq": 54,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -99,7 +99,7 @@
    {
     "src": "files/exaustor.py",
     "dst": "/home/user/exaustor.py",
-    "sha256": "61512f0bb6c43522d3befe5595d8c5c9fe11f8de1c1ec35c91195f5cce38d5a6"
+    "sha256": "e7f4a33edfa1c069f4cbd5a20ead3fd7068c94cec3be70767dd5270af98e6f00"
    }
   ]
  },
