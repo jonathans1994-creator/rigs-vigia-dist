@@ -101,6 +101,12 @@ def _com_moeda(d):
         if c and v and v > 0:
             d["moeda"] = str(c)[:6]; d["btc_dia"] = float("%.4g" % v)
             d["mc"] = {"xmr": 1, "xtm": 2, "xel": 3}.get(str(c), 0)   # v44: codigo numerico da moeda (o relay so deixa passar numeros)
+            for _k, _x in ((e.get("ultimo_score") or {}).items()):   # v75: rendimento (BTC/dia) de cada moeda, para o /rentabilidade
+                try:
+                    if str(_k) in ("xmr", "xtm", "xel") and float(_x) > 0:
+                        d["s_" + str(_k)] = float("%.4g" % float(_x))
+                except Exception:
+                    pass
     except Exception:
         pass
     return d

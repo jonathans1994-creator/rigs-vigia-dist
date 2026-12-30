@@ -408,6 +408,65 @@ def _f(x):
     except Exception:
         return None
 
+import re
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\[[0-9;]*m")
+_SEC = re.compile(r"wallet|user|pass|token|login|auth|worker|address|stratum\+|://", re.I)
+_DATA = re.compile(r"^\[?\d{4}-\d\d-\d\d[ T](\d\d:\d\d:\d\d)(?:[.,]\d+)?\]?\s*")
+
+def _limpa(s):
+    """tira codigos de cor do terminal (ex. [0;31m) e espacos nas pontas"""
+    return _ANSI.sub("", s or "").strip()
+
+def _hv(h):
+    """H/s -> texto com a unidade certa (TH/s, GH/s, MH/s, kH/s), virgula decimal"""
+    h = float(h or 0)
+    for lim, un in ((1e12, "TH/s"), (1e9, "GH/s"), (1e6, "MH/s"), (1e3, "kH/s")):
+        if h >= lim:
+            return ("%.2f %s" % (h / lim, un)).replace(".", ",")
+    return ("%.0f H/s" % h)
+
+def _log_gpu():
+    """log do minerador da GPU (o mais recente que nao e CPU/xmrig); se nao houver, o mais recente de todos"""
+    arqs = [a.strip() for a in _sh("ls -t /var/log/miner/*/*.log 2>/dev/null | grep -v -E '_head|hive-agent'", 8).split("\n") if a.strip()]
+    gpu = [a for a in arqs if "xmrig" not in a]
+    return (gpu or arqs or [None])[0]
+
+def _log_linhas(arq, orcamento=850, ate=96):
+    """ultimas linhas LEGIVEIS do log: sem cor, sem dados secretos, sem data (so a hora), linhas inteiras (nunca cortadas no meio) dentro do orcamento de caracteres"""
+    t = _sh("tail -n 60 '%s' 2>/dev/null" % arq, 8)
+    out = []
+    for l in t.splitlines():
+        l = _limpa(l)
+        if not l or _SEC.search(l):
+            continue
+        l = _DATA.sub(lambda m: m.group(1) + " ", l)
+        l = re.sub(r"\s{2,}", " ", l)
+        l = re.sub(r"[A-Za-z0-9]{24,}", "<x>", l)
+        if len(l) > ate:
+            l = l[:ate - 1].rstrip() + "\u2026"
+        out.append(l)
+    sel, tot = [], 0
+    for l in reversed(out):
+        if tot + len(l) + 1 > orcamento:
+            break
+        sel.append(l)
+        tot += len(l) + 1
+    return list(reversed(sel))
+
+def _potencia_hive(i):
+    """watts da GPU i segundo o proprio Hive (serve quando o driver AMD nao entrega a leitura); None se nao tiver"""
+    for arq in ("/run/hive/gpu-stats.json", "/run/hive/last_stat.json"):
+        try:
+            d = json.load(open(arq))
+            p = (d.get("params", d) or {}).get("power") or []
+            v = float(p[i])
+            if v > 0:
+                return v
+        except Exception:
+            pass
+    return None
+
+
 INFO_AMD_CONF, INFO_DRM = "/hive-config/amd-oc.conf", "/sys/class/drm"
 
 def _lin(p):
@@ -427,32 +486,38 @@ def coleta_oc_amd():
     """Rigs AMD: clock de nucleo/memoria atual, potencia, temperatura, ventoinha e uso (leitura direta do sistema) + o que o Hive manda aplicar."""
     import glob
     linhas = []
-    for c in sorted(glob.glob(INFO_DRM + "/card[0-9]"), key=lambda x: int(x[-1])):
+    for n, c in enumerate(sorted(glob.glob(INFO_DRM + "/card[0-9]"), key=lambda x: int(x[-1]))):
         d = c + "/device"
         if _lin(d + "/vendor") != "0x1002":
             continue
         hw = (glob.glob(d + "/hwmon/hwmon*") or [None])[0]
         tp = _f(_lin(hw + "/temp1_input")) if hw else None
-        pw = _f(_lin(hw + "/power1_average")) if hw else None
+        pw = None
+        for arq in ("power1_average", "power1_input"):
+            v = _f(_lin(hw + "/" + arq)) if hw else None
+            if v:
+                pw = v / 1e6
+                break
+        if not pw:
+            pw = _potencia_hive(len(linhas))
         fan = _lin(hw + "/fan1_input") if hw else ""
         uso = _lin(d + "/gpu_busy_percent")
-        linhas.append("GPU%s AMD: nucleo %s, mem %s, %s W, %s C, fan %s rpm, uso %s%%" % (
+        linhas.append("GPU%s AMD \u00b7 n\u00facleo %s \u00b7 mem %s\n%s \u00b7 %s \u00b7 fan %s rpm \u00b7 uso %s%%" % (
             c[-1], _dpm_atual(d + "/pp_dpm_sclk"), _dpm_atual(d + "/pp_dpm_mclk"),
-            ("%d" % (pw / 1e6)) if pw else "?", ("%d" % (tp / 1000)) if tp else "?", fan or "?", uso or "?"))
+            ("%d W" % pw) if pw else "? W", ("%d \u00b0C" % (tp / 1000)) if tp else "? \u00b0C", fan or "?", uso or "?"))
     if not linhas:
         return "Sem leitura de GPU (nem Nvidia nem AMD) nesta rig."
     cfg = []
     try:
-        import re
         for l in open(INFO_AMD_CONF):
             m = re.match(r'^([A-Z_0-9]+)="?([^"]*)"?\s*$', l.strip())
             if m and m.group(2).strip():
                 cfg.append("%s=%s" % (m.group(1), m.group(2).strip()))
     except Exception:
         pass
-    saida = ["GPUs AMD (sem meta de 405 MHz, isso vale so para o PRL das Nvidia):"] + linhas
+    saida = ["\u2699\ufe0f Overclock", "GPUs AMD (a meta de 405 MHz vale s\u00f3 para o PRL das Nvidia)"] + linhas
     if cfg:
-        saida.append("Hive manda aplicar: " + ", ".join(cfg[:14]))
+        saida.append("Hive aplica: " + " \u00b7 ".join(cfg[:14]))
     return "\n".join(saida)
 
 def coleta_oc():
@@ -469,12 +534,11 @@ def coleta_oc():
         m = _f(mem)
         if m is None or abs(m - INFO_MEM_ALVO) > 1:
             fora.append("placa %s em %s MHz" % (idx, mem))
-        linhas.append("GPU%s %s: mem %s MHz (%s), nucleo %s MHz, %s W, %s C, fan %s%%, uso %s%%" % (idx, nome, mem, ps, sm, (pw.split(".")[0] if pw else "?"), tp, fan, ut))
+        linhas.append("GPU%s %s \u00b7 n\u00facleo %s MHz \u00b7 mem %s MHz (%s)\n%s W \u00b7 %s \u00b0C \u00b7 fan %s%% \u00b7 uso %s%%" % (idx, nome, sm, mem, ps, (pw.split(".")[0] if pw else "?"), tp, fan, ut))
     if not linhas:
         return coleta_oc_amd()
     cfg = []
     try:
-        import re
         for l in open(INFO_OC_CONF):
             m = re.match(r'^(CLOCK|LCLOCK|MEM|LMEM|PLIMIT|FAN)="?([^"]*)"?\s*$', l.strip())
             if m and m.group(2).strip():
@@ -484,15 +548,15 @@ def coleta_oc():
     trav = ""
     try:
         t = [x for x in _sh("tail -n 60 %s 2>/dev/null" % INFO_OC_LOG, 8).splitlines() if "LOCKED" in x]
-        trav = t[-1].strip()[:80] if t else ""
+        trav = re.sub(r"\s{2,}", " ", _limpa(t[-1]))[:80] if t else ""
     except Exception:
         pass
-    veredito = ("Memoria em %d MHz em todas as placas." % INFO_MEM_ALVO) if not fora else ("ATENCAO: fora de %d MHz: %s." % (INFO_MEM_ALVO, "; ".join(fora)))
-    saida = [veredito] + linhas
+    veredito = ("\u2705 Mem\u00f3ria em %d MHz em todas as placas." % INFO_MEM_ALVO) if not fora else ("\u26a0\ufe0f ATEN\u00c7\u00c3O: fora de %d MHz: %s." % (INFO_MEM_ALVO, "; ".join(fora)))
+    saida = ["\u2699\ufe0f Overclock", veredito] + linhas
     if cfg:
-        saida.append("Hive manda aplicar: " + ", ".join(cfg))
+        saida.append("Hive aplica: " + " \u00b7 ".join(cfg))
     if trav:
-        saida.append("Log do Hive: " + trav)
+        saida.append("Trava de mem\u00f3ria: " + trav)
     return "\n".join(saida)
 
 def _vers_info():
@@ -502,7 +566,7 @@ def _vers_info():
     try:
         ps = _sh("ps -eo etime,args | grep -E 'vigia_versoes' | grep -v grep | head -n1", 8).strip()
         if ps:
-            out.append("Vigia de versoes rodando ha %s (teste de versao de minerador em andamento; pode reiniciar o minerador)." % ps.split()[0])
+            out.append("Vigia de versoes rodando ha %s (avaliando versao nova de minerador; pode reiniciar o minerador)." % ps.split()[0])
         ult = [l for l in _sh("tail -n 40 /home/user/vigia.log 2>/dev/null", 8).splitlines() if "miner restart" in l or "miner start" in l]
         if ult:
             l = _re.sub(r"\x1b\[[0-9;]*m|\[[0-9;]*m", "", ult[-1]).strip()
@@ -532,31 +596,20 @@ def coleta_sis():
         mi = ("minerador CPU: %.1f kH/s, %d aceitos, %d rejeitados" % ((r.get("tot") or 0) / 1000.0, r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
     except Exception:
         mi = "sem leitura recente do minerador"
-    return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi) + _vers_info()
+    return "\U0001F5A5 Sistema\nLigada h\u00e1 %dh%02d \u00b7 carga %s \u00b7 disco %d%%\nXid (driver da GPU) desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi) + _vers_info()
 
 def coleta_log():
-    """Ultimas linhas do log do minerador que esta rodando (ou do mais recente), sem dados secretos. So leitura."""
-    import re
-    arqs = [a for a in _sh("ls -t /var/log/miner/*/*.log 2>/dev/null | grep -v -E '_head|hive-agent'", 8).split("\n") if a.strip()]
-    if not arqs:
-        return "Nao achei log de minerador."
-    arq = arqs[0].strip()
-    t = _sh("tail -n 60 '%s' 2>/dev/null" % arq, 8)
-    sec = re.compile(r"wallet|user|pass|token|login|auth|worker|address|stratum\+|://", re.I)
-    ansi = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\[[0-9;]*m")
-    out = []
-    for l in t.splitlines():
-        l = ansi.sub("", l).strip()
-        if not l or sec.search(l):
-            continue
-        out.append(re.sub(r"[A-Za-z0-9]{24,}", "<x>", l)[:150])
-    ls = out[-14:]
+    """Ultimas linhas do log do minerador da GPU (ou do mais recente), sem dados secretos e sem linha cortada no meio. So leitura."""
+    arq = _log_gpu()
+    if not arq:
+        return "N\u00e3o achei log de minerador."
+    ls = _log_linhas(arq)
     try:
         idade = int(time.time() - os.path.getmtime(arq))
     except Exception:
         idade = -1
-    cab = "Log %s (ultima escrita ha %d s)" % (arq.split("/")[-2], idade)
-    return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas legiveis)")
+    cab = "\U0001F4DC Log %s (\u00faltima escrita h\u00e1 %d s)" % (arq.split("/")[-2], idade)
+    return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas leg\u00edveis)")
 
 def _info_texto(tipo):
     return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())

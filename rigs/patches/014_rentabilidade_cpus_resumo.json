@@ -1,0 +1,26 @@
+{
+ "id": "014_rentabilidade_cpus_resumo",
+ "descricao": "Rig 1: /rentabilidade mostra rigs de CPU (todas as moedas) e resumo por rig (GPU+CPU)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "    fim = int(time.time()); ini = fim - 7 * 86400\n    L = [",
+   "novo": "    fim = int(time.time()); ini = fim - 7 * 86400\n    RES = []\n    L = ["
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "        L.append(\"\")\n    L.append(\"Estimativa. PRL e KRX:",
+   "novo": "        try:\n            _at = alg(ss[-1][\"m1\"][\"algo\"]) if (ss and (ss[-1].get(\"m1\") or {}).get(\"algo\")) else None\n            _g = [x for x in linhas if x[0] == _at and x[5] is not None]\n            _c = 0.0; _cn = []\n            for a, v in cpu.items():\n                if a in k:\n                    _c += _rent_med(v) * k[a]; _cn.append(a)\n            RES.append((r, _at, (_g[0][5] if _g else None), _c, _cn))\n        except Exception:\n            pass\n        L.append(\"\")\n    try:\n        L.extend(_rent_cpus())\n    except Exception:\n        pass\n    try:\n        _sg = lambda x: (\"+\" if x >= 0 else \"\\u2212\") + \"R$ \" + virg(\"%.2f\" % abs(x))\n        L.append(\"\\U0001F4CA <b>Resumo por rig \\u00b7 o que est\\u00e1 minerando agora</b>\")\n        _tt = 0.0\n        for r, _at, _gl, _c, _cn in RES:\n            _p = []\n            if _at:\n                _p.append(\"GPU %s %s\" % (html.escape(_at), _sg(_gl) if _gl is not None else \"(sem pre\\u00e7o)\"))\n            if _cn:\n                _p.append(\"CPU %s %s\" % (html.escape(\"+\".join(_cn)), _sg(_c)))\n            if not _p:\n                L.append(\"\\u2022 <b>%s</b>: sem leitura\" % html.escape(RIGS[r][0]))\n                continue\n            _t = (_gl or 0) + _c\n            _tt += _t\n            L.append(\"\\u2022 <b>%s</b>: %s = <b>%s/dia</b>\" % (html.escape(RIGS[r][0]), \"  \".join(_p), _sg(_t)))\n        L.append(\"Total das rigs acima: <b>%s/dia</b>\" % _sg(_tt))\n        L.append(\"\")\n    except Exception:\n        pass\n    L.append(\"Estimativa. PRL e KRX:"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def _rent(chat):\n",
+   "novo": "def _rent_cpus():\n    d = cpu_ler()\n    brl = 0.0\n    try:\n        brl = _btcbrl()\n    except Exception:\n        pass\n    nom = {1: \"XMR\", 2: \"XTM\", 3: \"XEL\"}\n    out = []\n    for kk in sorted(x for x in d if not str(x).startswith(\"_\")):\n        try:\n            st = d[kk]\n            if time.time() - float(st.get(\"rx\") or 0) > 86400:\n                continue\n            at = nom.get(int(st.get(\"mc\") or 0), \"\")\n            cs = []\n            for c, ch in ((\"XMR\", \"s_xmr\"), (\"XTM\", \"s_xtm\"), (\"XEL\", \"s_xel\")):\n                v = float(st.get(ch) or 0)\n                if v > 0 and brl:\n                    cs.append((v * brl, c))\n            if not cs and at and brl and float(st.get(\"btc_dia\") or 0) > 0:\n                cs.append((float(st[\"btc_dia\"]) * brl, at))\n            cs.sort(reverse=True)\n            out.append(\"\\U0001F5A5 <b>%s</b> \\u00b7 %s\" % (html.escape(str(st.get(\"nome\") or kk)), fh(float(st.get(\"tot\") or 0) / 1000.0)))\n            for i, (v, c) in enumerate(cs):\n                out.append(\"%s<b>%s</b> \\u00b7 R$ %s%s\" % (\"\\u2B50 \" if (i == 0 and len(cs) > 1) else \"   \", c, virg(\"%.2f\" % v), \"  \\u2190 agora\" if c == at else \"\"))\n            if not cs:\n                out.append(\"   sem rendimento calculado ainda\")\n        except Exception:\n            continue\n    if out:\n        out = [\"\\U0001F5A5 <b>Rigs de CPU</b> (valor bruto, luz n\\u00e3o descontada)\"] + out + [\"\"]\n    return out\ndef _rent(chat):\n"
+  }
+ ]
+}

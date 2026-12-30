@@ -1,6 +1,6 @@
 {
- "versao": "v74",
- "seq": 74,
+ "versao": "v75",
+ "seq": 75,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -8,7 +8,7 @@
     "src": "files/vigia_cpu_xmrig.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "4fdda2d68ef7599d7b3a39ff1931ae1671b2892da4f3c779b73a3ee2d7bd8d9e"
+    "sha256": "ed0b19598317396f9fa306858a756871c18fc566d6a8b97d25edb8f6587e04dd"
    },
    {
     "src": "files/rigs_update.py",
@@ -41,7 +41,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "dbdb37b44aabfa4fa51e2c279695459abb808c94ad1e8728a1df90cc5d868ee8"
+    "sha256": "49454be20feae7fb44839afbd94933cf391d10a42368bb25632037fe69ecb7f5"
    },
    {
     "src": "files/rigs_update.py",
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "2e11c3e08623ba0ed67aaf67254d3af004eeb19be67bd2dd966340f12d0fd09a"
+    "sha256": "0c93735f646cdf7e78110051432762263846ed1006054d722533678ce2c95694"
    },
    {
     "src": "files/rigs_update.py",
@@ -233,6 +233,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade usa a potencia da tomada (parede) e rotula o 2o minerador"
+  },
+  {
+   "id": "014_rentabilidade_cpus_resumo",
+   "src": "rigs/patches/014_rentabilidade_cpus_resumo.json",
+   "sha256": "a264a159ee4df667dfff9b2fae7347deff10f674f858ab01abeba09009edb81a",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade mostra rigs de CPU (todas as moedas) e resumo por rig (GPU+CPU)"
   }
  ],
  "teste_moeda": {
