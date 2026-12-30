@@ -1,6 +1,6 @@
 {
- "versao": "v75",
- "seq": 75,
+ "versao": "v76",
+ "seq": 76,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -243,6 +243,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade mostra rigs de CPU (todas as moedas) e resumo por rig (GPU+CPU)"
+  },
+  {
+   "id": "015_rentabilidade_24h",
+   "src": "rigs/patches/015_rentabilidade_24h.json",
+   "sha256": "7a2ade234d21586d204c7fbdb89bebed2705d56f942343cb3afafa159ad1ca11",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade usa as ultimas 24 h e a taxa de XMR do trocador de CPU"
   }
  ],
  "teste_moeda": {

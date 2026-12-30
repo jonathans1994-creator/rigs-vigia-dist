@@ -1,0 +1,31 @@
+{
+ "id": "015_rentabilidade_24h",
+ "descricao": "Rig 1: /rentabilidade usa as ultimas 24 h e a taxa de XMR do trocador de CPU",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "ini = fim - 7 * 86400\n    RES = []\n",
+   "novo": "ini = fim - 86400\n    RES = []\n    try:\n        _d = cpu_ler(); _b = _btcbrl(); _rr = []\n        for _kk in _d:\n            _s = _d[_kk]\n            if (not str(_kk).startswith(\"_\")) and _b and time.time() - float(_s.get(\"rx\") or 0) < 3600 and int(_s.get(\"mc\") or 0) == 1 and float(_s.get(\"btc_dia\") or 0) > 0 and float(_s.get(\"tot\") or 0) > 100:\n                _rr.append(float(_s[\"btc_dia\"]) * _b / (float(_s[\"tot\"]) / 1000.0))\n        if _rr:\n            k[\"XMR\"] = _rent_med(_rr)\n    except Exception:\n        pass\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "(mediana de 7 dias)",
+   "novo": "(mediana das \\u00faltimas 24 h)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "nos \\u00faltimos 7 dias",
+   "novo": "nas \\u00faltimas 24 h"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "XMR e Quantus: valor fixo do bot.",
+   "novo": "XMR: taxa do trocador de CPU (valor fixo se faltar). Quantus: valor fixo do bot, n\\u00e3o verificado."
+  }
+ ]
+}
