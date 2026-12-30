@@ -5,6 +5,7 @@
 # do vigia (nunca o minerador), confere que subiu e volta ao arquivo anterior se falhar. Avisa no Telegram.
 #   rigs_update.py            aplica o que mudou      rigs_update.py --teste   so mostra
 #   rigs_update.py --versao   mostra a versao aplicada
+# v52: pedido assinado de teste de moeda (xmr/xtm/xel) para rigs de CPU.
 # v50: canal de PATCHES assinados (so trocas de texto exato em arquivos da lista PATCH_ALVOS; nunca codigo novo executavel nem comandos).
 import hashlib, json, os, shutil, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/home/user")
@@ -282,6 +283,22 @@ def main(argv):
             log("diagnostico %d disparado" % ped)
     except Exception as e:
         log("diagnostico falhou: %s" % type(e).__name__)
+    try:   # v52: pedido de TESTE de moeda (so xmr/xtm/xel, so rigs de CPU/bancada), no manifesto ASSINADO, 1 vez por numero. O trocador faz rollback sozinho.
+        tm = man.get("teste_moeda") or {}
+        import socket as _s
+        _tag = hashlib.sha256(("rigs-v50:" + _s.gethostname()).encode()).hexdigest()[:16]
+        if tm and int(tm.get("seq", 0)) > int(est.get("tm_feito", 0)) and _tag in (tm.get("rigs") or []) \
+                and tm.get("moeda") in ("xmr", "xtm", "xel") and role in ("cpu", "bancada") and not teste \
+                and os.path.exists("/home/user/cpu_switcher.py") and not os.path.exists(PATCH_OFF):
+            if miner_carregando():
+                log("teste de moeda: minerador carregando; adio")
+            else:
+                est["tm_feito"] = int(tm["seq"]); salvar(est); globals()["TM_LANCADO"] = True
+                subprocess.Popen([sys.executable, "/home/user/cpu_switcher.py", "--forcar", tm["moeda"]], cwd="/home/user", stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                aviso("🧪 Teste de moeda (%s) iniciado nesta rig por pedido assinado. Volta sozinha se falhar." % tm["moeda"].upper())
+    except Exception as e:
+        log("teste de moeda falhou: %s" % type(e).__name__)
     arqs = man.get("roles", {}).get(role)
     if arqs is None:
         log("papel %s nao existe no manifesto" % role); return 1
@@ -349,8 +366,12 @@ def main(argv):
     aviso("🔄 Vigia atualizado (%s): %s. Minerador não foi tocado." % (man.get("versao"), ", ".join(os.path.basename(a["dst"]) for a, _ in novos)))
     return 0
 
+TM_LANCADO = False
+
 def lanca_trocador():
     """rigs de CPU: dispara o trocador de moeda (separado, com trava propria). Nunca derruba o atualizador."""
+    if TM_LANCADO:
+        return   # um teste de moeda acabou de ser iniciado (ele segura a trava); o trocador normal volta na proxima rodada
     try:
         if open(ROLE_F).read().strip() not in ("cpu", "bancada"):
             return

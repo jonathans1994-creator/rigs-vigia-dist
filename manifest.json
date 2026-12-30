@@ -1,6 +1,6 @@
 {
- "versao": "v51",
- "seq": 51,
+ "versao": "v52",
+ "seq": 52,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
+    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
    },
    {
     "src": "files/backup_config.py",
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
+    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
    },
    {
     "src": "files/backup_config.py",
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "e818457102a09a5f2e7484fbd705a7295631ca21edc5e61ceeb54cb276e99a71"
+    "sha256": "6890c870e96f69439aa28f9dd396889d968c21a537194af05a511ec14056dd03"
    },
    {
     "src": "files/backup_config.py",
@@ -119,5 +119,13 @@
    "expira": 1803859140.0,
    "descricao": "Rig 2: espera ate 5 min pelos mineradores, le o log e da no maximo 1 miner start"
   }
- ]
+ ],
+ "teste_moeda": {
+  "seq": 1,
+  "rigs": [
+   "77032adffce5328e",
+   "665c77f47c195f5d"
+  ],
+  "moeda": "xel"
+ }
 }
