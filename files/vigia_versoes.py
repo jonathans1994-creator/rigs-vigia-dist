@@ -111,6 +111,10 @@ def ambiente_hive():
 
 def sh(args, timeout=600, cwd=None):
     amb = ambiente_hive()
+    if len(args) > 1 and args[0] == "miner" and args[1] in ("start", "restart") and shutil.which("systemd-run"):
+        # 30/12: o minerador iniciado aqui ficava no grupo do servico (oneshot) e o systemd o matava quando o servico acabava.
+        # Em um "scope" proprio ele sobrevive ao fim deste servico.
+        args = ["systemd-run", "--scope", "--quiet"] + list(args)
     r = subprocess.run(args, cwd=cwd, env=amb, capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout + r.stderr)[-300:]
 

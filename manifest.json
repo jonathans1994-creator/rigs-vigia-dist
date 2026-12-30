@@ -1,6 +1,6 @@
 {
- "versao": "v61",
- "seq": 61,
+ "versao": "v62",
+ "seq": 62,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -23,7 +23,7 @@
    {
     "src": "files/vigia_versoes.py",
     "dst": "/home/user/vigia_versoes.py",
-    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+    "sha256": "f88f43aa59357a0b72597de607cabea6ab8e8b036f55ddffcac1ba32572df65a"
    },
    {
     "src": "files/feed_gate.py",
@@ -56,7 +56,7 @@
    {
     "src": "files/vigia_versoes.py",
     "dst": "/home/user/vigia_versoes.py",
-    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+    "sha256": "f88f43aa59357a0b72597de607cabea6ab8e8b036f55ddffcac1ba32572df65a"
    },
    {
     "src": "files/feed_gate.py",
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "b5aeb8f08847020884e350947cb149005f41087274b1dfe8ee4fd6ff55a5a2dc"
+    "sha256": "e25f2be7f6e18aa5b4d6438e2dcb43507592fff5de29aeba6773552a5a7561d7"
    },
    {
     "src": "files/rigs_update.py",
@@ -89,7 +89,7 @@
    {
     "src": "files/vigia_versoes.py",
     "dst": "/home/user/vigia_versoes.py",
-    "sha256": "5b4b2ca764c1cdf8e2f1e726000d006761d463846a6dd8d4f29b4a614a076f7b"
+    "sha256": "f88f43aa59357a0b72597de607cabea6ab8e8b036f55ddffcac1ba32572df65a"
    },
    {
     "src": "files/feed_gate.py",

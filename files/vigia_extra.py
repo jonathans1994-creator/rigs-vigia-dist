@@ -162,7 +162,7 @@ def xid_passo(agora):
                 out.append("\U0001F534 Erro Xid logo depois de ligar a rig (ligada ha %d min). Nao reiniciei de novo para nao entrar em loop; isso indica overclock/placa instavel: preciso baixar o clock." % (up // 60))
                 return out
             ult = " ".join(_sh("ls -t /var/log/miner/*/*.log 2>/dev/null | head -n1 | xargs -r tail -n 3", 8).split())[-160:]
-            _sh("miner restart </dev/null >/tmp/xid_restart.out 2>&1", 90)
+            _sh("systemd-run --scope --quiet miner restart </dev/null >/tmp/xid_restart.out 2>&1", 90)
             e.update({"fase": 2, "t1": int(agora)})
             _xid_salvar(e)
             out.append("\U0001F7E0 Erro Xid da GPU: li o log do minerador (%s) e reiniciei o minerador. Em 4 min confiro se voltou." % (ult or "sem log"))
@@ -419,7 +419,7 @@ def religar_msgs(agora):
             return out
         _aut["ult"] = agora; _aut["n"] += 1
         ult = " ".join(_sh("ls -t /var/log/miner/*/*.log 2>/dev/null | head -n1 | xargs -r tail -n 3", 8).split())[-160:]
-        _sh("miner start </dev/null >/tmp/religar.out 2>&1", 60)
+        _sh("systemd-run --scope --quiet miner start </dev/null >/tmp/religar.out 2>&1", 60)
         out.append("\U0001F7E0 Nenhum minerador rodando h\u00e1 %d min. Li o log (%s) e rodei 'miner start'. Vou conferir se voltou." % ((agora - _aut["desde"]) // 60, ult or "sem log"))
         _aut["desde"] = None
     except Exception:
