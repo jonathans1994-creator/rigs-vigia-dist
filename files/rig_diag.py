@@ -3,6 +3,9 @@
 # Nunca mostra carteira, senha, token, hash de farm nem o conteudo do rig.conf/wallet.conf (so chaves MINER* e *_ALGO).
 #   rig_diag.py        resumo CURTO ao Telegram   rig_diag.py --completo  relatorio detalhado   rig_diag.py --dry   so imprime
 import glob, os, re, shutil, socket, subprocess, sys, time, json
+
+def _vc(t):   # v79: ponto decimal vira virgula (so numeros soltos; nao mexe em versoes, IPs, arquivos)
+    return re.sub(r"(?<![\w./:-])(\d+)\.(\d+)(?![\w.:/-])", r"\1,\2", t)
 sys.path.insert(0, "/home/user")
 LOCK = "/tmp/rig_diag.lock"
 
@@ -100,7 +103,7 @@ def coletar():
         ult = mask(t[-1])[:110] if t else ""
         er = sum(1 for x in t if re.search(r"error|fail|reject|timeout", x, re.I))
         L.append("log %s: %d linhas com erro/rejeito nas \u00faltimas ~50 \u00b7 \u00faltima: %s" % (os.path.basename(p), er, ult))
-    return mask("\n".join(L))[:3800]
+    return _vc(mask("\n".join(L)))[:3800]
 
 def _stat():
     """(algo, hashrate texto, aceitos) do last_stat.json do Hive; so leitura."""
@@ -178,7 +181,7 @@ def curto():
     for x in avisos:
         L.append("\u26a0\ufe0f " + x)
     L.append("\U0001F551 %s" % time.strftime("%d/%m %H:%M"))
-    return mask("\n".join(L))[:900]
+    return _vc(mask("\n".join(L)))[:900]
 
 def main(argv):
     try:

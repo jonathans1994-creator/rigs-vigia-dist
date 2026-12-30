@@ -596,7 +596,7 @@ def coleta_sis():
         mi = ("\u26cf minerador \u00b7 %s \u00b7 %d aceitos \u00b7 %d recusados" % (fm(r.get("tot") or 0), r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
     except Exception:
         mi = "sem leitura recente do minerador"
-    return "\U0001F5A5 Sistema\nLigada h\u00e1 %dh%02d \u00b7 carga %s \u00b7 disco %d%%\nXid (driver da GPU) desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi) + _vers_info()
+    return "\U0001F5A5 Sistema\nLigada h\u00e1 %dh%02d \u00b7 carga %s \u00b7 disco %d%%\nXid (driver da GPU) desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga.replace(".", ","), disco, len(t), ult, mi) + _vers_info()
 
 def coleta_log():
     """Ultimas linhas do log do minerador da GPU (ou do mais recente), sem dados secretos e sem linha cortada no meio. So leitura."""

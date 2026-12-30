@@ -1,6 +1,6 @@
 {
- "versao": "v78",
- "seq": 78,
+ "versao": "v79",
+ "seq": 79,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -41,7 +41,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "886a49921bbe3bbd30fda7cb3949cd83b6d8a040390d10e9b809a0c0b90e2d4b"
+    "sha256": "015db767a9be8d7de54094d4075a01cb9c3028c602b3bc517731fedde7fd5c3b"
    },
    {
     "src": "files/rigs_update.py",
@@ -263,6 +263,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade mostra o hash da CPU (2o minerador) nas rigs de CPU com GPU"
+  },
+  {
+   "id": "017_krx_calib_texto",
+   "src": "rigs/patches/017_krx_calib_texto.json",
+   "sha256": "b7cbc0ae974cf5638f0e85613cb6892e691100d84a2bf816bfe1181589a9edfb",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: texto do calibrador do KRX mostrava 30%% (corrige para 30%)"
   }
  ],
  "teste_moeda": {

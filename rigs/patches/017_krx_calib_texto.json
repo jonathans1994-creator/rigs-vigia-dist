@@ -1,0 +1,16 @@
+{
+ "id": "017_krx_calib_texto",
+ "descricao": "Rig 1: texto do calibrador do KRX mostrava 30%% (corrige para 30%)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/pool_krx.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "mudou mais de 30%%, vou acompanhar",
+   "novo": "mudou mais de 30%, vou acompanhar"
+  }
+ ]
+}
