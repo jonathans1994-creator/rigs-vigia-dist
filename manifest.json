@@ -1,6 +1,6 @@
 {
- "versao": "v66",
- "seq": 66,
+ "versao": "v67",
+ "seq": 67,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -173,6 +173,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Bot central da Rig 1: comando /log (ultimas linhas do log do minerador, sem segredos)"
+  },
+  {
+   "id": "008_krx_calib_3x",
+   "src": "rigs/patches/008_krx_calib_3x.json",
+   "sha256": "fd9f10882d163b6c873b1925667e296249e7ac217fb7be351ecc0f2f8b0bf550",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: calibrador do KRX passa de 1x por dia para 3x por dia (faixas de 8 h) e avisa no Telegram a cada calibracao"
   }
  ],
  "teste_moeda": {

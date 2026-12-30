@@ -1,0 +1,31 @@
+{
+ "id": "008_krx_calib_3x",
+ "descricao": "Rig 1: calibrador do KRX passa de 1x por dia para 3x por dia (faixas de 8 h) e avisa no Telegram a cada calibracao",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/pool_krx.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "    dia = _t.strftime(\"%Y-%m-%d\")\n",
+   "novo": "    dia = _t.strftime(\"%Y-%m-%d\") + \"-\" + str(int(_t.strftime(\"%H\")) // 8)   # 3 faixas de 8 h por dia\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "    h = hist()\n",
+   "novo": "    h = hist()\n    try:\n        _cal = calibrar(s)\n        if _cal:\n            enviar(_cal)\n    except Exception:\n        pass\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "(hoje medi %.2f;",
+   "novo": "(agora medi %.2f;"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "dias)\" % (antes, fator, novo, len(hist))",
+   "novo": "leituras)\" % (antes, fator, novo, len(hist))"
+  }
+ ]
+}
