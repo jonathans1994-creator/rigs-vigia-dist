@@ -411,24 +411,24 @@ def cmd_info(txt):
     p = txt.strip().split()
     tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
     if tipo not in INFO_TIPOS:
-        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|todas]"
+        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas]"
     alvo = (p[1].lower() if len(p) > 1 else "todas")
-    if alvo not in ("rig1", "rig2", "rig3", "todas"):
-        return "Rig invalida. Use rig1, rig2, rig3 ou todas."
+    if alvo not in ("rig1", "rig2", "rig3", "bancada", "todas"):
+        return "Rig invalida. Use rig1, rig2, rig3, bancada ou todas."
     out = []
     if alvo in ("rig1", "todas"):
         out.append("Rig 1:\n" + _info_texto(tipo))
-    pedidas = [r for r in ("rig2", "rig3") if alvo in (r, "todas")]
+    pedidas = [r for r in ("rig2", "rig3", "bancada") if alvo in (r, "todas")]
     top = _info_topico()
     for r in pedidas:
         try:
-            corpo = json.dumps({"p": tipo, "para": "Rig " + r[-1], "id": int(time.time() * 1000), "ate": int(time.time()) + 600}).encode()
+            corpo = json.dumps({"p": tipo, "para": ("Bancada" if r == "bancada" else "Rig " + r[-1]), "id": int(time.time() * 1000), "ate": int(time.time()) + 600}).encode()
             urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/%s-cmd" % top, data=corpo, method="POST"), timeout=15).read()
         except Exception:
-            out.append("%s: nao consegui enviar o pedido (sem internet no ntfy?)." % r.replace("rig", "Rig "))
+            out.append("%s: nao consegui enviar o pedido (sem internet no ntfy?)." % r.replace("rig", "Rig ").replace("bancada", "Bancada"))
             pedidas = [x for x in pedidas if x != r]
     if pedidas:
-        out.append("Pedi para %s. A resposta chega aqui em 1 a 2 minutos." % ", ".join(r.replace("rig", "Rig ") for r in pedidas))
+        out.append("Pedi para %s. A resposta chega aqui em 1 a 2 minutos." % ", ".join(r.replace("rig", "Rig ").replace("bancada", "Bancada") for r in pedidas))
     return "\n\n".join(out)
 
 def info_passo(agora):

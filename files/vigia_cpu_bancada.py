@@ -383,6 +383,202 @@ def disco_msg(agora):
                    livre, "Quase cheio: a rig pode travar. " if nivel == 2 else ""))
     return None
 
+# ---- v7: perguntas pelo bot (/oc /sis /log da Bancada): so leitura, lista fixa, via ntfy (igual as Rigs 1-3) ----
+import re
+INFO_TIPOS = ("oc", "sis", "log")
+INFO_OC_CONF, INFO_OC_LOG = "/hive-config/nvidia-oc.conf", "/var/log/nvidia-oc.log"
+INFO_IDS = "/home/user/info_ids.json"
+INFO_MEM_ALVO = 810          # lock de memoria configurado na Bancada (MHz)
+_info = {"t": 0}
+
+def _info_topico():
+    t = os.environ.get("NTFY_TOPIC")
+    if not t:
+        try:
+            for l in open("/home/user/.env"):
+                if l.startswith("NTFY_TOPIC="):
+                    t = l.split("=", 1)[1].strip().strip(chr(34)).strip(chr(39))
+        except Exception:
+            pass
+    return t
+
+def _f(x):
+    try:
+        return float(x)
+    except Exception:
+        return None
+
+INFO_AMD_CONF, INFO_DRM = "/hive-config/amd-oc.conf", "/sys/class/drm"
+
+def _lin(p):
+    try:
+        return open(p).read().strip()
+    except Exception:
+        return ""
+
+def _dpm_atual(p):
+    """pp_dpm_sclk/mclk: devolve o clock marcado com '*' (o atual), ex. '1266Mhz'."""
+    for l in _lin(p).splitlines():
+        if l.strip().endswith("*"):
+            return l.split(":")[-1].replace("*", "").strip()
+    return "?"
+
+def coleta_oc_amd():
+    """Rigs AMD: clock de nucleo/memoria atual, potencia, temperatura, ventoinha e uso (leitura direta do sistema) + o que o Hive manda aplicar."""
+    import glob
+    linhas = []
+    for c in sorted(glob.glob(INFO_DRM + "/card[0-9]"), key=lambda x: int(x[-1])):
+        d = c + "/device"
+        if _lin(d + "/vendor") != "0x1002":
+            continue
+        hw = (glob.glob(d + "/hwmon/hwmon*") or [None])[0]
+        tp = _f(_lin(hw + "/temp1_input")) if hw else None
+        pw = _f(_lin(hw + "/power1_average")) if hw else None
+        fan = _lin(hw + "/fan1_input") if hw else ""
+        uso = _lin(d + "/gpu_busy_percent")
+        linhas.append("GPU%s AMD: nucleo %s, mem %s, %s W, %s C, fan %s rpm, uso %s%%" % (
+            c[-1], _dpm_atual(d + "/pp_dpm_sclk"), _dpm_atual(d + "/pp_dpm_mclk"),
+            ("%d" % (pw / 1e6)) if pw else "?", ("%d" % (tp / 1000)) if tp else "?", fan or "?", uso or "?"))
+    if not linhas:
+        return "Sem leitura de GPU (nem Nvidia nem AMD) nesta rig."
+    cfg = []
+    try:
+        import re
+        for l in open(INFO_AMD_CONF):
+            m = re.match(r'^([A-Z_0-9]+)="?([^"]*)"?\s*$', l.strip())
+            if m and m.group(2).strip():
+                cfg.append("%s=%s" % (m.group(1), m.group(2).strip()))
+    except Exception:
+        pass
+    saida = ["GPUs AMD (sem meta de 405 MHz, isso vale so para o PRL das Nvidia):"] + linhas
+    if cfg:
+        saida.append("Hive manda aplicar: " + ", ".join(cfg[:14]))
+    return "\n".join(saida)
+
+def coleta_oc():
+    """Clock de memoria/nucleo, estado, potencia e temperatura de cada placa Nvidia + o que o Hive manda aplicar. So leitura."""
+    q = "index,name,pstate,clocks.mem,clocks.max.mem,clocks.sm,power.draw,power.limit,temperature.gpu,fan.speed,utilization.gpu"
+    txt = _sh("timeout 15 nvidia-smi --query-gpu=%s --format=csv,noheader,nounits 2>&1" % q, 20)
+    linhas, fora = [], []
+    for l in txt.splitlines():
+        c = [x.strip() for x in l.split(",")]
+        if len(c) < 11:
+            continue
+        idx, nome, ps, mem, mmax, sm, pw, pl, tp, fan, ut = c[:11]
+        nome = nome.replace("NVIDIA GeForce ", "").replace("Laptop GPU", "Lap")
+        m = _f(mem)
+        if m is None or abs(m - INFO_MEM_ALVO) > 1:
+            fora.append("placa %s em %s MHz" % (idx, mem))
+        linhas.append("GPU%s %s: mem %s MHz (%s), nucleo %s MHz, %s W, %s C, fan %s%%, uso %s%%" % (idx, nome, mem, ps, sm, (pw.split(".")[0] if pw else "?"), tp, fan, ut))
+    if not linhas:
+        return coleta_oc_amd()
+    cfg = []
+    try:
+        import re
+        for l in open(INFO_OC_CONF):
+            m = re.match(r'^(CLOCK|LCLOCK|MEM|LMEM|PLIMIT|FAN)="?([^"]*)"?\s*$', l.strip())
+            if m and m.group(2).strip():
+                cfg.append("%s=%s" % (m.group(1), m.group(2).strip()))
+    except Exception:
+        pass
+    trav = ""
+    try:
+        t = [x for x in _sh("tail -n 60 %s 2>/dev/null" % INFO_OC_LOG, 8).splitlines() if "LOCKED" in x]
+        trav = t[-1].strip()[:80] if t else ""
+    except Exception:
+        pass
+    veredito = ("Memoria em %d MHz em todas as placas." % INFO_MEM_ALVO) if not fora else ("ATENCAO: fora de %d MHz: %s." % (INFO_MEM_ALVO, "; ".join(fora)))
+    saida = [veredito] + linhas
+    if cfg:
+        saida.append("Hive manda aplicar: " + ", ".join(cfg))
+    if trav:
+        saida.append("Log do Hive: " + trav)
+    return "\n".join(saida)
+
+def coleta_sis():
+    """Resumo da rig: ligada ha quanto tempo, carga, disco, erros Xid (com data do ultimo) e minerador. So leitura."""
+    try:
+        up = float(open("/proc/uptime").read().split()[0])
+        carga = open("/proc/loadavg").read().split()[0]
+        sv = os.statvfs("/")
+        disco = 100.0 * (1 - float(sv.f_bavail) / float(sv.f_blocks))
+    except Exception:
+        return "Sem leitura do sistema."
+    t = [l for l in _sh("dmesg -T 2>/dev/null | grep 'NVRM: Xid'", 20).splitlines() if l.strip()]
+    ult = ""
+    if t:
+        m = re.search(r"\[(.*?)\].*?Xid \([^)]*\): (\d+)", t[-1])
+        if m:
+            ult = " Ultimo Xid: codigo %s em %s." % (m.group(2), m.group(1)[4:16])
+    try:
+        r = ler()
+        mi = ("minerador CPU: %.1f kH/s, %d aceitos, %d rejeitados" % ((r.get("tot") or 0) / 1000.0, r.get("acc") or 0, r.get("rej") or 0)) if r else "sem leitura recente do minerador"
+    except Exception:
+        mi = "sem leitura recente do minerador"
+    return "Rig ligada ha %dh%02d, carga %s, disco %d%%, erros Xid desde que ligou: %d.%s\n%s" % (up // 3600, (up % 3600) // 60, carga, disco, len(t), ult, mi)
+
+def coleta_log():
+    """Ultimas linhas do log do minerador que esta rodando (ou do mais recente), sem dados secretos. So leitura."""
+    import re
+    arqs = [a for a in _sh("ls -t /var/log/miner/*/*.log 2>/dev/null | grep -v -E '_head|hive-agent'", 8).split("\n") if a.strip()]
+    if not arqs:
+        return "Nao achei log de minerador."
+    arq = arqs[0].strip()
+    t = _sh("tail -n 60 '%s' 2>/dev/null" % arq, 8)
+    sec = re.compile(r"wallet|user|pass|token|login|auth|worker|address|stratum\+|://", re.I)
+    ansi = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\[[0-9;]*m")
+    out = []
+    for l in t.splitlines():
+        l = ansi.sub("", l).strip()
+        if not l or sec.search(l):
+            continue
+        out.append(re.sub(r"[A-Za-z0-9]{24,}", "<x>", l)[:150])
+    ls = out[-14:]
+    try:
+        idade = int(time.time() - os.path.getmtime(arq))
+    except Exception:
+        idade = -1
+    cab = "Log %s (ultima escrita ha %d s)" % (arq.split("/")[-2], idade)
+    return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas legiveis)")
+
+def _info_texto(tipo):
+    return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())
+
+def info_passo(agora):
+    """Lado de cada rig: a cada minuto le os pedidos do bot (so os da lista fixa, so para esta rig, validos por 10 min) e responde no Telegram."""
+    if agora - _info["t"] < 60:
+        return []
+    _info["t"] = agora
+    try:
+        top = _info_topico()
+        if not top:
+            return []
+        import urllib.request, notifica
+        meu = "Bancada" if notifica.rig().startswith("Bancada") else ""
+        if not meu:
+            return []
+        try:
+            vistos = json.load(open(INFO_IDS))
+        except Exception:
+            vistos = []
+        r = urllib.request.urlopen("https://ntfy.sh/%s-cmd/json?poll=1&since=10m" % top, timeout=20).read().decode()
+        for l in r.splitlines():
+            try:
+                j = json.loads(json.loads(l).get("message") or "{}")
+            except Exception:
+                continue
+            if j.get("para") != meu or j.get("p") not in INFO_TIPOS or j.get("id") in vistos or j.get("ate", 0) < agora:
+                continue
+            vistos = (vistos + [j.get("id")])[-50:]
+            json.dump(vistos, open(INFO_IDS, "w"))
+            txt = _info_texto(j["p"])
+            notifica.enviar("[%s] %s" % (meu, "/" + j["p"] + "\n" + txt))
+    except Exception:
+        pass
+    return []
+
+
+
 def main():
     v = V(); fila = []; resumo_dia = None
     try:
@@ -412,6 +608,7 @@ def main():
         if dm:
             msgs.append(dm)
         msgs.extend(sistema_msgs(agora))
+        info_passo(agora)
         try:
             import hive_mirror, importlib
             _mt = os.path.getmtime(hive_mirror.__file__)
