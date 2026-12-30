@@ -1,0 +1,16 @@
+{
+ "id": "016_rentabilidade_cpu_hash",
+ "descricao": "Rig 1: /rentabilidade mostra o hash da CPU (2o minerador) nas rigs de CPU com GPU",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "fh(float(st.get(\"tot\") or 0) / 1000.0)",
+   "novo": "fh(float(st.get(\"tot2\") or st.get(\"tot\") or 0) / 1000.0)"
+  }
+ ]
+}

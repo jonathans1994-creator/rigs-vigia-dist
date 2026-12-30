@@ -1,6 +1,6 @@
 {
- "versao": "v76",
- "seq": 76,
+ "versao": "v77",
+ "seq": 77,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -41,7 +41,7 @@
     "src": "files/vigia_cpu_bancada.py",
     "dst": "/home/user/vigia_cpu.py",
     "restart": "vigia-cpu",
-    "sha256": "49454be20feae7fb44839afbd94933cf391d10a42368bb25632037fe69ecb7f5"
+    "sha256": "79f13dad2309aa2db7a2ee125210fc96f804512990f10a1cea83e8aa6f73b43f"
    },
    {
     "src": "files/rigs_update.py",
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "0c93735f646cdf7e78110051432762263846ed1006054d722533678ce2c95694"
+    "sha256": "ed2bd3c71fa625fdfef5d14f6a3e4b2e38dd24fb77a123694e3698e5bcb54316"
    },
    {
     "src": "files/rigs_update.py",
@@ -253,6 +253,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade usa as ultimas 24 h e a taxa de XMR do trocador de CPU"
+  },
+  {
+   "id": "016_rentabilidade_cpu_hash",
+   "src": "rigs/patches/016_rentabilidade_cpu_hash.json",
+   "sha256": "78dba3490d1db48a68192fbb687ce445a80ddc58c3c048d3d6a5b5d029fa5615",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade mostra o hash da CPU (2o minerador) nas rigs de CPU com GPU"
   }
  ],
  "teste_moeda": {

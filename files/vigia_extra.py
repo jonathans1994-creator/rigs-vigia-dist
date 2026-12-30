@@ -458,7 +458,8 @@ def _minerador_txt():
                 continue
             ar = m.get("ar") or [0, 0]
             up = int(m.get("uptime") or 0)
-            linhas.append("%s %s \u00b7 %s \u00b7 %d share(s) aceito(s) \u00b7 h\u00e1 %d min" % (tit, str(m.get("algo") or "?"), _hv(tot), int(ar[0] or 0), up // 60))
+            _nm = {"rx/0": "XMR (CPU)", "xmrig": "XMR (CPU)"}.get(str(m.get("algo") or "?").lower(), str(m.get("algo") or "?"))
+            linhas.append("%s %s \u00b7 %s \u00b7 %d share(s) aceito(s) \u00b7 h\u00e1 %d min" % (tit, _nm, _hv(tot), int(ar[0] or 0), up // 60))
         return "\n".join(linhas) if linhas else "\u26cf minerador sem hash agora"
     except Exception:
         return "\u26cf sem leitura recente do minerador"
