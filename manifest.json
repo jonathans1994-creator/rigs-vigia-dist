@@ -1,6 +1,6 @@
 {
- "versao": "v71",
- "seq": 71,
+ "versao": "v72",
+ "seq": 72,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -203,6 +203,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: calibrador do KRX v2 passa a rodar a cada 4 h (6 vezes por dia). Depende do patch 009"
+  },
+  {
+   "id": "011_rentabilidade",
+   "src": "rigs/patches/011_rentabilidade.json",
+   "sha256": "94dc75203e4862e0e9cd56a04e4f5d6bfdf494e9eed86f6d0ffea42a36d88041",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: novo comando /rentabilidade (rendimento por rig e por moeda, luz descontada)"
   }
  ],
  "teste_moeda": {

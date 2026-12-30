@@ -1,0 +1,21 @@
+{
+ "id": "011_rentabilidade",
+ "descricao": "Rig 1: novo comando /rentabilidade (rendimento por rig e por moeda, luz descontada)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "def _info(txt, chat):\n",
+   "novo": "AJUDA += \"\\n/rentabilidade - quanto cada rig rende por dia, por moeda\"\ndef _rent_med(v):\n    v = sorted(v)\n    return v[len(v) // 2] if v else 0\ndef _rent_txt():\n    try:\n        k = dict(_KFIX)\n    except Exception:\n        k = {}\n    try:\n        k.update(_krec())\n    except Exception:\n        pass\n    fim = int(time.time()); ini = fim - 7 * 86400\n    L = [\"\\U0001F4B0 <b>Rentabilidade por dia</b>\", \"hash e consumo habituais (mediana de 7 dias), luz descontada\", \"\"]\n    for r in (\"rig1\", \"rig2\", \"rig3\"):\n        try:\n            ss = amostras(r, ini, fim)\n        except Exception:\n            ss = []\n        L.append(\"\\U0001F7E2 <b>%s</b>\" % html.escape(RIGS[r][0] + \" \\u00b7 \" + RIGS[r][1]))\n        por = {}\n        cpu = {}\n        for s in ss:\n            m = s.get(\"m1\") or {}\n            a = alg(m.get(\"algo\")) if m.get(\"algo\") else None\n            if a and (m.get(\"khs\") or 0) > 0:\n                d = por.setdefault(a, {\"h\": [], \"w\": []})\n                d[\"h\"].append(m[\"khs\"])\n                if s.get(\"w\"):\n                    d[\"w\"].append(s[\"w\"])\n            m2 = s.get(\"m2\") or {}\n            if m2.get(\"algo\") and (m2.get(\"khs\") or 0) > 0:\n                cpu.setdefault(alg(m2[\"algo\"]), []).append(m2[\"khs\"])\n        linhas = []\n        for a, d in por.items():\n            if len(d[\"h\"]) < 5:\n                continue\n            khs = _rent_med(d[\"h\"]); w = _rent_med(d[\"w\"])\n            luz = w / 1000.0 * 24 * TARIFA[r]\n            bruto = khs * k[a] if a in k else None\n            linhas.append((a, khs, w, luz, bruto, (bruto - luz) if bruto is not None else None, len(d[\"h\"])))\n        linhas.sort(key=lambda x: -(x[5] if x[5] is not None else -1e9))\n        for i, (a, khs, w, luz, bruto, liq, n) in enumerate(linhas):\n            est = \"\\u2B50 \" if (i == 0 and liq is not None and len(linhas) > 1) else \"   \"\n            L.append(\"%s<b>%s</b> \\u00b7 %s \\u00b7 %d W\" % (est, html.escape(a), fh(khs), round(w)))\n            if bruto is None:\n                L.append(\"      sem pre\\u00e7o por hash ainda\")\n            else:\n                L.append(\"      R$ %s \\u2212 luz R$ %s = <b>R$ %s</b>\" % (virg(\"%.2f\" % bruto), virg(\"%.2f\" % luz), virg(\"%.2f\" % liq)))\n        if not linhas:\n            L.append(\"   sem leitura de GPU nos \\u00faltimos 7 dias\")\n        for a, v in cpu.items():\n            khs = _rent_med(v)\n            if a in k:\n                L.append(\"\\U0001F5A5 CPU \\u00b7 %s \\u00b7 %s \\u2192 R$ %s (luz j\\u00e1 inclu\\u00edda acima)\" % (html.escape(a), fh(khs), virg(\"%.2f\" % (khs * k[a]))))\n            else:\n                L.append(\"\\U0001F5A5 CPU \\u00b7 %s \\u00b7 %s\" % (html.escape(a), fh(khs)))\n        L.append(\"\")\n    L.append(\"Estimativa. PRL e KRX: c\\u00e1lculo do trocador (KRX calibrado pela pool). XMR e Quantus: valor fixo do bot. \\u2B50 = melhor moeda da rig.\")\n    return \"\\n\".join(L)\ndef _rent(chat):\n    try:\n        tg(_rent_txt(), chat)\n    except Exception as e:\n        tg(\"Rentabilidade: erro %s\" % type(e).__name__, chat)\n\ndef _info(txt, chat):\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "    if c in (\"/oc\", \"/sis\", \"/log\"): return _info(txt, chat)\n",
+   "novo": "    if c in (\"/oc\", \"/sis\", \"/log\"): return _info(txt, chat)\n    if c == \"/rentabilidade\": return _rent(chat)\n"
+  }
+ ]
+}
