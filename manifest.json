@@ -1,6 +1,6 @@
 {
- "versao": "v87",
- "seq": 87,
+ "versao": "v88",
+ "seq": 88,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -321,10 +321,10 @@
   }
  ],
  "teste_moeda": {
-  "seq": 2,
+  "seq": 3,
   "rigs": [
    "ad6ad2d2339ad2c9"
   ],
-  "moeda": "xtm"
+  "moeda": "xmr"
  }
 }
