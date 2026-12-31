@@ -1,6 +1,6 @@
 {
- "versao": "v106",
- "seq": 106,
+ "versao": "v107",
+ "seq": 107,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -331,11 +331,11 @@
   }
  ],
  "oc_set": {
-  "seq": 2,
+  "seq": 3,
   "rigs": [
    "665c77f47c195f5d"
   ],
-  "lclock": 1250,
+  "lclock": 1350,
   "clock": 125
  },
  "guarda_reload": {
@@ -345,9 +345,9 @@
   ]
  },
  "guarda_aprovar": {
-  "seq": 1,
+  "seq": 2,
   "rigs": [
-   "1951cc2b86b546b4"
+   "1cd87b97f5cba440"
   ]
  }
 }
