@@ -622,6 +622,15 @@ def coleta_chaves():
         out.append("cpu_sw.json: hs=%s casa=%s" % (cj.get("hs"), cj.get("casa")))
     except Exception:
         out.append("cpu_sw.json: nao existe nesta rig")
+    try:   # trocador de moeda do CPU: pastas de perfis (a guarda de carteiras le) e ultimas linhas do log proprio (so texto do trocador)
+        out.append("perfis: %s" % ", ".join(sorted(re.sub(r"[^A-Za-z0-9._-]", "", x) for x in os.listdir("/home/user/perfis"))[:8]))
+    except Exception:
+        out.append("perfis: (sem pasta)")
+    try:
+        ll = open("/home/user/cpu_sw.log", errors="replace").read().splitlines()[-4:]
+        out.append("cpu_sw.log: " + " | ".join(re.sub(r"[^\x20-\x7e]", "", x)[:110] for x in ll if "://" not in x and "token" not in x.lower()))
+    except Exception:
+        out.append("cpu_sw.log: nao existe")
     d = "/hive/miners"
     try:
         out.append("minerador srbminer instalado: %s; custom: %s" % ("sim" if glob.glob(d + "/srbminer*") else "nao", ", ".join(sorted(x.split("/")[-1] for x in glob.glob(d + "/custom/*") if "." not in x.split("/")[-1]))[:80] or "nenhum"))
