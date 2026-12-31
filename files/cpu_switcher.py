@@ -26,7 +26,21 @@ COINS = {
             "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
 MARGEM_MIN = 0.10          # v17 (30/12): margem fixa de 10% (~R$0,10/dia por rig) para qualquer par; vale mais que o valor salvo em cpu_sw.json
-MIN_TROCA_MIN = 21600     # v17: 6 h entre trocas (evita ficar trocando por diferenca pequena)
+MIN_TROCA_MIN = 1800      # v18 (31/12): so 30 min de piso entre trocas; quem decide e a conta por rig abaixo (antes eram 6 h fixas)
+# v18: regra individual por rig. Trocar de moeda reinicia o minerador da rig inteira (GPU tambem): durante a parada a rig nao ganha nada.
+# So troca se o ganho esperado em HORIZ_H horas for pelo menos K_PERDA vezes o que se perde na parada. PARADA_MIN = tempo real de parada
+# (mediana medida no historico do bot em 31/12: Rig 1 = 4 min, Rigs 2 e 3 = ate 3 min, limitado pela leitura de ~3 min); rigs de CPU: 3 min (a medir).
+# GPU_BTC_DIA = receita aproximada da GPU da rig (BTC/dia, 31/12; so para calcular a perda). Etiqueta desconhecida: 3 min e sem GPU.
+HORIZ_H = 6.0; K_PERDA = 2.0
+PARADA_MIN = {"1cd87b97f5cba440": 4.0, "1951cc2b86b546b4": 3.0, "ad6ad2d2339ad2c9": 3.0}
+GPU_BTC_DIA = {"1cd87b97f5cba440": 5.2e-5, "1951cc2b86b546b4": 4.1e-5, "ad6ad2d2339ad2c9": 2.0e-6, "665c77f47c195f5d": 1.3e-6}
+def vale_trocar(tag, sc, atual, melhor):
+    """(ok, texto): ganho esperado em HORIZ_H h >= K_PERDA x perda da parada. Valores em BTC/dia."""
+    ganho_h = (sc[melhor] - sc[atual]) / 24.0
+    perda = PARADA_MIN.get(tag, 3.0) * (sc[atual] + GPU_BTC_DIA.get(tag, 0.0)) / 1440.0
+    if ganho_h <= 0: return False, "sem ganho"
+    paga_h = perda / ganho_h
+    return ganho_h * HORIZ_H >= K_PERDA * perda, "troca se paga em %.1f h (limite %.1f h)" % (paga_h, HORIZ_H / K_PERDA)
 VOTOS = 3                  # v15: verificacoes seguidas a favor da mesma moeda (a cada ~10 min)
 RIG = P("RIG_CONF", "/hive-config/rig.conf")
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
@@ -453,8 +467,11 @@ def main():
     est["voto"] = {"cand": melhor, "de": atual, "n": n}; jsave(EST, est)
     log("candidata: %s (voto %d/%d)" % (melhor, n, VOTOS))
     if n < VOTOS: return 0
-    minimo = MIN_TROCA_MIN       # v15: 1 h entre trocas, em todas as rigs (igual as GPUs)
+    minimo = MIN_TROCA_MIN       # v18: piso de 30 min entre trocas; a decisao de verdade e a conta de custo da parada abaixo
     if agora() - est.get("ultima_troca", 0) < minimo: log("3 votos ok mas ainda dentro do intervalo minimo entre trocas"); return 0
+    _ok, _tx = vale_trocar(minha_tag(), sc, atual, melhor)
+    log("custo da troca %s->%s: %s" % (atual, melhor, _tx))
+    if not _ok: return 0   # os votos ficam; reavalia na proxima rodada (o preco muda)
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
     ganho = sc[melhor] / sc[atual] - 1; est['voto'] = {}
     troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido", est)

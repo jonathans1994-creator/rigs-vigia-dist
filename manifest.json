@@ -1,6 +1,6 @@
 {
- "versao": "v114",
- "seq": 114,
+ "versao": "v115",
+ "seq": 115,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -33,7 +33,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "5e3fad6a569ae4bc82b25e82a62d96c1b7fc80df3b6fee7caf70717514683706"
+    "sha256": "10bcbc07ebef266f5477ec1d41070c341761f5e32644c417bf2ae718a39d4b27"
    }
   ],
   "bancada": [
@@ -66,7 +66,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "5e3fad6a569ae4bc82b25e82a62d96c1b7fc80df3b6fee7caf70717514683706"
+    "sha256": "10bcbc07ebef266f5477ec1d41070c341761f5e32644c417bf2ae718a39d4b27"
    }
   ],
   "main": [
@@ -104,7 +104,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "5e3fad6a569ae4bc82b25e82a62d96c1b7fc80df3b6fee7caf70717514683706"
+    "sha256": "10bcbc07ebef266f5477ec1d41070c341761f5e32644c417bf2ae718a39d4b27"
    }
   ]
  },
@@ -348,6 +348,26 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade mostra XMR, Tari e Xelis (R$/dia e /mes) para a CPU das rigs com GPU"
+  },
+  {
+   "id": "025_publica_moeda_cpu",
+   "src": "rigs/patches/025_publica_moeda_cpu.json",
+   "sha256": "749b65c0bb9ea914fb9e33d20922022404e3c18545c6d1dc6e16de36773fee49",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: o feed passa a levar a moeda da CPU (so leitura de cpu_sw_estado.json)"
+  },
+  {
+   "id": "026_rentabilidade_moeda_cpu",
+   "src": "rigs/patches/026_rentabilidade_moeda_cpu.json",
+   "sha256": "d14caefb1b03be97c25b118b2d99859e28ab5ad918285e0cb3c313601f94923a",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade marca a moeda real da CPU (XMR/Tari/Xelis) nas rigs de GPU"
   }
  ],
  "oc_set": {

@@ -1,0 +1,46 @@
+{
+ "id": "026_rentabilidade_moeda_cpu",
+ "descricao": "Rig 1: /rentabilidade marca a moeda real da CPU (XMR/Tari/Xelis) nas rigs de GPU",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "        cpu = {}\n",
+   "novo": "        cpu = {}\n        _cur = None\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            m2 = s.get(\"m2\") or {}\n            if m2.get(\"algo\") and (m2.get(\"khs\") or 0) > 0:\n                cpu.setdefault(alg(m2[\"algo\"]), []).append(m2[\"khs\"])\n",
+   "novo": "            m2 = s.get(\"m2\") or {}\n            if m2.get(\"algo\") and (m2.get(\"khs\") or 0) > 0:\n                cpu.setdefault(alg(m2[\"algo\"]), []).append(m2[\"khs\"])\n                try:\n                    if m2.get(\"coin\"):\n                        _cur = {1: \"XMR\", 2: \"XTM\", 3: \"XEL\"}.get(int(m2[\"coin\"]), _cur)\n                except Exception:\n                    pass\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "_lc = _rent_linhas_cpu(cpu, _TX)",
+   "novo": "_lc = _rent_linhas_cpu(cpu, _TX, _cur)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def _rent_linhas_cpu(cpu, TX):",
+   "novo": "def _rent_linhas_cpu(cpu, TX, cur=None):"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "\"  \\u2190 agora\" if c == \"XMR\"",
+   "novo": "\"  \\u2190 agora\" if c == (cur or \"XMR\")"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "    if not hx:\n        return []\n    xe = ",
+   "novo": "    if not hx and cpu.get(\"XELISHASHV3\"):\n        hx = _rent_med(cpu[\"XELISHASHV3\"]) / 0.86\n    if not hx:\n        return []\n    xe = "
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "XMR e Tari usam o mesmo algoritmo, o bot ainda n\\u00e3o distingue qual est\\u00e1 ativa; ",
+   "novo": "A moeda da CPU (\\u2190 agora) vem da pr\\u00f3pria rig; sem esse dado o bot assume Monero; "
+  }
+ ]
+}
