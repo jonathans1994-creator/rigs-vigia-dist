@@ -94,7 +94,7 @@ def custom_xel_ativo():
 
 # v17: rigs com GPU (MINER=custom da GPU, MINER2=xmrig-new no CPU). Xelis la roda no SRBMiner do Hive como MINER2 ("--disable-gpu").
 # So mexe nas rigs liberadas (etiqueta = sha256("rigs-v50:"+hostname)[:16], igual ao canal de patches). Liberacao por rig:
-GPU_LIBERADAS = ("ad6ad2d2339ad2c9", "1951cc2b86b546b4")     # Rig 3 (piloto, ok 31/12) e Rig 2 (31/12 03:45; troca automatica segue desligada: GPU_AUTO vazio)
+GPU_LIBERADAS = ("ad6ad2d2339ad2c9", "1951cc2b86b546b4", "1cd87b97f5cba440")     # Rig 3 (ok 31/12), Rig 2 (ok 31/12 05:00), Rig 1 (31/12 05:20); troca automatica segue desligada: GPU_AUTO vazio
 GPU_AUTO = ()                            # rigs com GPU onde a troca AUTOMATICA esta ligada (depois dos testes reais)
 SRB_DIR_HIVE = P("SW_SRB_DIR", "/hive/miners/srbminer")
 def minha_tag():
