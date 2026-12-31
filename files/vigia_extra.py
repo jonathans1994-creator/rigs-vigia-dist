@@ -622,6 +622,18 @@ def coleta_chaves():
         out.append("cpu_sw.json: hs=%s casa=%s" % (cj.get("hs"), cj.get("casa")))
     except Exception:
         out.append("cpu_sw.json: nao existe nesta rig")
+    try:   # versao do HiveOS (so leitura; comandos fixos, sem rede)
+        import subprocess as _sp
+        def _cmd(c):
+            r = _sp.run(c, stdin=_sp.DEVNULL, capture_output=True, text=True, timeout=12)
+            return (r.stdout or "").strip()
+        v = _cmd(["dpkg-query", "-W", "-f=${Version}", "hive"])
+        pol = _cmd(["apt-cache", "policy", "hive"]).splitlines()
+        inst = [x.split(":", 1)[1].strip() for x in pol if x.strip().startswith("Installed:")]
+        cand = [x.split(":", 1)[1].strip() for x in pol if x.strip().startswith("Candidate:")]
+        out.append("HiveOS: pacote %s; instalado %s; candidato (cache local) %s; kernel %s" % (re.sub(r"[^A-Za-z0-9.~+@-]", "", v)[:30] or "?", (inst or ["?"])[0][:30], (cand or ["?"])[0][:30], _cmd(["uname", "-r"])[:30]))
+    except Exception as e:
+        out.append("HiveOS: sem leitura (%s)" % type(e).__name__)
     try:   # trocador de moeda do CPU: pastas de perfis (a guarda de carteiras le) e ultimas linhas do log proprio (so texto do trocador)
         out.append("perfis: %s" % ", ".join(sorted(re.sub(r"[^A-Za-z0-9._-]", "", x) for x in os.listdir("/home/user/perfis"))[:8]))
     except Exception:
