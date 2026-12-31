@@ -1,6 +1,6 @@
 {
- "versao": "v96",
- "seq": 96,
+ "versao": "v97",
+ "seq": 97,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "05a3d4acf15ec77b1b929f234587bf3cb47f359c27f233fb4f7fd77953d231e2"
+    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
    },
    {
     "src": "files/backup_config.py",
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "05a3d4acf15ec77b1b929f234587bf3cb47f359c27f233fb4f7fd77953d231e2"
+    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
    },
    {
     "src": "files/backup_config.py",
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "05a3d4acf15ec77b1b929f234587bf3cb47f359c27f233fb4f7fd77953d231e2"
+    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
    },
    {
     "src": "files/backup_config.py",
@@ -336,5 +336,13 @@
    "ad6ad2d2339ad2c9"
   ],
   "moeda": "xel"
+ },
+ "oc_set": {
+  "seq": 1,
+  "rigs": [
+   "665c77f47c195f5d"
+  ],
+  "lclock": 1100,
+  "clock": 125
  }
 }

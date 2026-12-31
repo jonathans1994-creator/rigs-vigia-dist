@@ -8,7 +8,7 @@
 # v53: exaustor.py permitido (controle dos exaustores da sala da casa)
 # v52: pedido assinado de teste de moeda (xmr/xtm/xel) para rigs de CPU.
 # v50: canal de PATCHES assinados (so trocas de texto exato em arquivos da lista PATCH_ALVOS; nunca codigo novo executavel nem comandos).
-import hashlib, json, os, shutil, subprocess, sys, time, urllib.request
+import glob, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/home/user")
 BASE = os.environ.get("RU_BASE", "https://raw.githubusercontent.com/jonathans1994-creator/rigs-vigia-dist/main")
 ROLE_F = "/home/user/rig_role"
@@ -284,6 +284,16 @@ def main(argv):
             log("diagnostico %d disparado" % ped)
     except Exception as e:
         log("diagnostico falhou: %s" % type(e).__name__)
+    try:   # v97: pedido de ajuste de OC (assinado, 1 vez por numero, so a rig da tag)
+        oc = man.get("oc_set") or {}
+        import socket as _s2
+        _tag2 = hashlib.sha256(("rigs-v50:" + _s2.gethostname()).encode()).hexdigest()[:16]
+        if oc and int(oc.get("seq", 0)) > int(est.get("oc_feito", 0)) and _tag2 in (oc.get("rigs") or []) and not teste \
+                and not os.path.exists(PATCH_OFF) and os.path.exists("/hive-config/nvidia-oc.conf"):
+            est["oc_feito"] = int(oc["seq"]); salvar(est)
+            aplica_oc(oc, _tag2)
+    except Exception as e:
+        log("oc_set falhou: %s" % type(e).__name__)
     try:   # v52: pedido de TESTE de moeda (so xmr/xtm/xel, so rigs de CPU/bancada), no manifesto ASSINADO, 1 vez por numero. O trocador faz rollback sozinho.
         tm = man.get("teste_moeda") or {}
         import socket as _s
@@ -373,6 +383,43 @@ def main(argv):
     return 0
 
 TM_LANCADO = False
+
+def aplica_oc(oc, tag):
+    """v97: ajuste de overclock NVIDIA pedido no manifesto ASSINADO (so CLOCK e LCLOCK, com limites fixos). Guarda copia, aplica com o proprio nvidia-oc do Hive e avisa o que leu."""
+    conf = "/hive-config/nvidia-oc.conf"
+    bakd = "/home/user/oc_bak"
+    try:
+        if oc.get("restaurar"):
+            alvo = sorted(glob.glob(bakd + "/nvidia-oc.conf.*"))
+            if not alvo:
+                aviso("OC: nao ha copia para restaurar."); return
+            shutil.copyfile(alvo[0], conf)   # a copia mais antiga = o original
+            texto = "OC restaurado ao original (copia de antes do teste)."
+        else:
+            lc, cl = int(oc.get("lclock")), int(oc.get("clock"))
+            if not (lc == 0 or 600 <= lc <= 1700) or not (-200 <= cl <= 300):
+                aviso("OC: valores fora do limite permitido; nada foi mudado."); return
+            os.makedirs(bakd, exist_ok=True)
+            if not glob.glob(bakd + "/nvidia-oc.conf.*"):
+                shutil.copyfile(conf, bakd + "/nvidia-oc.conf.original")
+            linhas, vistos = [], set()
+            for l in open(conf).read().splitlines():
+                m = re.match(r'^(CLOCK|LCLOCK)="?([^"]*)"?\s*$', l.strip())
+                if m:
+                    n = max(1, len(m.group(2).split()))
+                    v = cl if m.group(1) == "CLOCK" else lc
+                    l = '%s="%s"' % (m.group(1), " ".join([str(v)] * n)); vistos.add(m.group(1))
+                linhas.append(l)
+            for k, v in (("CLOCK", cl), ("LCLOCK", lc)):
+                if k not in vistos:
+                    linhas.append('%s="%d"' % (k, v))
+            open(conf, "w").write("\n".join(linhas) + "\n")
+            texto = "OC aplicado: nucleo offset (CLOCK)=%d, trava do nucleo (LCLOCK)=%d MHz. Memoria nao foi tocada." % (cl, lc)
+        r = subprocess.run("nvidia-oc", shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        aviso("\u2699\ufe0f %s (nvidia-oc rc=%d). Confira com /oc." % (texto, r.returncode))
+    except Exception as e:
+        log("oc falhou: %s" % type(e).__name__)
+        aviso("OC: nao consegui aplicar (%s). A copia do original esta guardada." % type(e).__name__)
 
 def lanca_trocador():
     """rigs de CPU: dispara o trocador de moeda (separado, com trava propria). Nunca derruba o atualizador."""
