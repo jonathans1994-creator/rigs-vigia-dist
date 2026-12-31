@@ -90,7 +90,7 @@ def reiniciar(svc):
 # do alvo, confere que subiu e, se falhar, volta ao arquivo anterior. Nunca aplica com minerador carregando (<10 min).
 # Para parar tudo na hora: criar o arquivo /home/user/patch_off na rig.
 PATCH_ALVOS = {"/home/user/switcher_krx_prl.py": "switcher-krx-prl", "/home/user/central_bot.py": "central-bot",
-               "/home/user/pool_krx.py": None}
+               "/home/user/pool_krx.py": None, "/home/user/publica_rig.py": "publica-rig"}   # v114 (31/12): so para publicar a moeda da CPU no feed
 PATCH_OFF = "/home/user/patch_off"
 PROIBIDO = ("eval(", "exec(", "__import__", "os.system", "os.popen", "import socket", "urllib", "requests", "http.client", "curl ",
             "wget", "base64", "pickle", "marshal", "ctypes", "authorized_keys", "chmod", "rm -rf", "/dev/tcp", "ssh-", "api.telegram",
