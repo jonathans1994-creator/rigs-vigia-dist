@@ -1,6 +1,6 @@
 {
- "versao": "v79",
- "seq": 79,
+ "versao": "v80",
+ "seq": 80,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "ed2bd3c71fa625fdfef5d14f6a3e4b2e38dd24fb77a123694e3698e5bcb54316"
+    "sha256": "6dcf3e40342c88ff93817b04325c0688a0a4d4d7b46b528485ed3aad86e2de85"
    },
    {
     "src": "files/rigs_update.py",
@@ -273,6 +273,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: texto do calibrador do KRX mostrava 30%% (corrige para 30%)"
+  },
+  {
+   "id": "018_auditoria_cmd",
+   "src": "rigs/patches/018_auditoria_cmd.json",
+   "sha256": "5143e49cc930fb60ac53ef6f06536eab9eefda2aef264d406b78ce7ec5181f12",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: comando /auditoria (so leitura) confere os textos do bot e dos calibradores"
   }
  ],
  "teste_moeda": {

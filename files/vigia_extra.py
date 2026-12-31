@@ -250,7 +250,7 @@ def resgate_msgs(agora):
 
 
 # ---- perguntas pelo bot (/oc, /sis): so leitura, lista fixa; o bot central pede por ntfy e a rig responde no Telegram ----
-INFO_TIPOS = ("oc", "sis", "log")
+INFO_TIPOS = ("oc", "sis", "log", "auditoria")
 INFO_OC_CONF, INFO_OC_LOG = "/hive-config/nvidia-oc.conf", "/var/log/nvidia-oc.log"
 INFO_IDS = "/home/user/info_ids.json"
 INFO_MEM_ALVO = 405          # clock de memoria esperado no PRL (MHz)
@@ -497,7 +497,72 @@ def coleta_log():
     cab = "\U0001F4DC Log %s (\u00faltima escrita h\u00e1 %d s)" % (arq.split("/")[-2], idade)
     return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas leg\u00edveis)")
 
+import ast
+AUD_ARQS = ("central_bot", "pool_krx", "switcher_krx_prl", "saude_rigs", "tempo_moedas", "radar_moedas", "exaustor", "energia", "notifica", "vigia_extra")
+_AUD_FMT = re.compile(r"%\.\d[fe]|:\.\d[fe]\}")
+_AUD_OK = ("virg(", 'replace(".", ",")', "replace('.', ',')", "fh(", "_hv(", "fm(", "cpu_fm(", "_vc(", "fmt")
+_AUD_SEG = re.compile(r"token|wallet|passw|secret|api\.telegram|://|bot[0-9]{6,}|[0-9]{8,}:[A-Za-z0-9_-]{30,}", re.I)
+
+def _aud_pai(t):
+    par = {}
+    for n in ast.walk(t):
+        for c in ast.iter_child_nodes(n):
+            par[c] = n
+    return par
+
+def coleta_aud(modo=""):
+    """Auditoria SOMENTE LEITURA dos textos das mensagens nos arquivos da propria rig (lista fixa): '%%' que sairia literal e numero decimal com ponto.
+    Com 'cpu' mostra o codigo do calculo da receita das CPUs. Nao executa nem altera nada, nao mostra linhas com segredos."""
+    achou1, achou2, ausentes, src = [], [], [], {}
+    for nome in AUD_ARQS:
+        arq = "/home/user/%s.py" % nome
+        try:
+            fonte = open(arq, encoding="utf-8").read()
+            t = ast.parse(fonte)
+        except FileNotFoundError:
+            continue
+        except Exception:
+            ausentes.append(nome); continue
+        src[nome] = (fonte, t)
+        par = _aud_pai(t)
+        for n in ast.walk(t):
+            if not (isinstance(n, ast.Constant) and isinstance(n.value, str)):
+                continue
+            v = n.value
+            if "%%" in v:
+                cur, ok = n, False
+                while True:
+                    p = par.get(cur)
+                    if isinstance(p, ast.BinOp) and isinstance(p.op, ast.Mod) and p.left is cur:
+                        ok = True; break
+                    if isinstance(p, ast.BinOp) and isinstance(p.op, ast.Add) and p.left is cur:
+                        cur = p; continue
+                    break
+                if not ok:
+                    achou1.append("%s:%d" % (nome, n.lineno))
+            if _AUD_FMT.search(v):
+                cur = n
+                while par.get(cur) is not None and not isinstance(cur, ast.stmt):
+                    cur = par[cur]
+                seg = ast.get_source_segment(fonte, cur) or ""
+                if not any(k in seg for k in _AUD_OK) and "print(" not in seg and "log(" not in seg:
+                    achou2.append("%s:%d" % (nome, n.lineno))
+    L = ["\U0001F50E Auditoria dos textos (s\u00f3 leitura) \u00b7 %d arquivos lidos" % len(src)]
+    L.append("\u2022 '%%' que sairia literal: " + (", ".join(achou1[:12]) if achou1 else "nenhum"))
+    L.append("\u2022 n\u00famero decimal com ponto (talvez): %d%s" % (len(achou2), (" \u00b7 " + ", ".join(achou2[:14])) if achou2 else ""))
+    if ausentes:
+        L.append("\u2022 n\u00e3o consegui ler: " + ", ".join(ausentes))
+    if modo == "cpu" and "central_bot" in src:
+        fonte, t = src["central_bot"]
+        for n in ast.walk(t):
+            if isinstance(n, ast.FunctionDef) and n.name in ("cpu_rec_periodo", "bloco_cpu_rec"):
+                seg = (ast.get_source_segment(fonte, n) or "").splitlines()
+                seg = [l for l in seg if not _AUD_SEG.search(l)]
+                L.append("\n\u2699 %s (%d linhas)\n%s" % (n.name, len(seg), "\n".join(x[:110] for x in seg[:34])))
+    return "\n".join(L)[:3600]
+
 def _info_texto(tipo):
+    if tipo == "auditoria": return coleta_aud()
     return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())
 
 def cmd_info(txt):
@@ -506,7 +571,9 @@ def cmd_info(txt):
     p = txt.strip().split()
     tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
     if tipo not in INFO_TIPOS:
-        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas]"
+        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas] (/auditoria [cpu] so na Rig 1)"
+    if tipo == "auditoria":   # so a Rig 1 (onde ficam o bot e o calibrador); opcao 'cpu' mostra o calculo da receita das CPUs
+        return "Rig 1:\n" + coleta_aud(p[1].lower() if len(p) > 1 and p[1].lower() == "cpu" else "")
     alvo = (p[1].lower() if len(p) > 1 else "todas")
     if alvo not in ("rig1", "rig2", "rig3", "bancada", "todas"):
         return "Rig invalida. Use rig1, rig2, rig3, bancada ou todas."

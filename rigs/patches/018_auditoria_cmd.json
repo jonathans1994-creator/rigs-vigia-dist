@@ -1,0 +1,21 @@
+{
+ "id": "018_auditoria_cmd",
+ "descricao": "Rig 1: comando /auditoria (so leitura) confere os textos do bot e dos calibradores",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "if c in (\"/oc\", \"/sis\", \"/log\"): return _info(txt, chat)",
+   "novo": "if c in (\"/oc\", \"/sis\", \"/log\", \"/auditoria\"): return _info(txt, chat)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "/log [rig] - ultimas linhas do log do minerador (sem dados secretos)",
+   "novo": "/log [rig] - ultimas linhas do log do minerador (sem dados secretos)\\n/auditoria [cpu] - confere os textos do bot (so leitura, Rig 1)"
+  }
+ ]
+}
