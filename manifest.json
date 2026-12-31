@@ -1,6 +1,6 @@
 {
- "versao": "v98",
- "seq": 98,
+ "versao": "v99",
+ "seq": 99,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -331,11 +331,11 @@
   }
  ],
  "teste_moeda": {
-  "seq": 6,
+  "seq": 7,
   "rigs": [
    "ad6ad2d2339ad2c9"
   ],
-  "moeda": "xel"
+  "moeda": "xmr"
  },
  "oc_set": {
   "seq": 1,
@@ -344,11 +344,5 @@
   ],
   "lclock": 1100,
   "clock": 125
- },
- "guarda_reload": {
-  "seq": 1,
-  "rigs": [
-   "ad6ad2d2339ad2c9"
-  ]
  }
 }
