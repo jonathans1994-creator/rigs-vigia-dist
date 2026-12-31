@@ -92,14 +92,43 @@ def custom_xel_ativo():
     except Exception: return False
     return _rig_var("MINER2") == "custom" and bool(re.search(r'^CUSTOM_USER_CONFIG="[^"]*xelishashv3', t, re.M))
 
+# v17: rigs com GPU (MINER=custom da GPU, MINER2=xmrig-new no CPU). Xelis la roda no SRBMiner do Hive como MINER2 ("--disable-gpu").
+# So mexe nas rigs liberadas (etiqueta = sha256("rigs-v50:"+hostname)[:16], igual ao canal de patches). Liberacao por rig:
+GPU_LIBERADAS = ("ad6ad2d2339ad2c9",)     # Rig 3 (piloto)
+GPU_AUTO = ()                            # rigs com GPU onde a troca AUTOMATICA esta ligada (depois dos testes reais)
+SRB_DIR_HIVE = P("SW_SRB_DIR", "/hive/miners/srbminer")
+def minha_tag():
+    import hashlib, socket
+    return hashlib.sha256(("rigs-v50:" + socket.gethostname()).encode()).hexdigest()[:16]
+def gpu_rig():
+    """rig com GPU num minerador proprio (custom/outro) e o CPU como MINER2"""
+    return _rig_var("MINER") not in ("", None, "xmrig-new", "srbminer") and _rig_var("MINER2") in ("xmrig-new", "srbminer")
+def gpu_liberada():
+    return gpu_rig() and (minha_tag() in GPU_LIBERADAS)
+def srb_pasta():
+    """pasta da versao do SRBMiner do Hive (MINER_LATEST_VER do manifesto) so se o binario existe la; senao None"""
+    try:
+        t = open(SRB_DIR_HIVE + "/h-manifest.conf", errors="replace").read()
+        m = re.search(r'^MINER_LATEST_VER=?"?([0-9][0-9.]*)', t, re.M)
+        if m and os.path.isfile(os.path.join(SRB_DIR_HIVE, m.group(1), "SRBMiner-MULTI")): return m.group(1)
+    except Exception: pass
+    return None
+def srb_versao():
+    v = srb_pasta()
+    return tuple(int(x) for x in v.split(".") if x.isdigit()) if v else (0,)
+def gpu_xel_ok():
+    """Xelis no SRBMiner do Hive (MINER2): precisa do binario e de versao >= 3.0 (4.x atual)"""
+    return gpu_liberada() and srb_versao() >= (3, 0)
+
 def xel_possivel():
     """Xelis: rig so de CPU com xmrig-new como unico minerador, ou Bancada (SRBMiner custom no lugar do xmrig)"""
-    return (_rig_var("MINER") == "xmrig-new" and not _rig_var("MINER2")) or bancada_xel()
+    return (_rig_var("MINER") == "xmrig-new" and not _rig_var("MINER2")) or bancada_xel() or gpu_xel_ok()
 
 def coin_atual():
     try: t = open(WALLET).read()
     except Exception: return None
     if custom_xel_ativo(): return "xel"
+    if gpu_rig() and _rig_var("MINER2") == "srbminer" and re.search(r'^SRBMINER_ALGO="?xelishashv3', t, re.M): return "xel"
     if _rig_var("MINER") == "srbminer" and not _rig_var("MINER2"):
         ma = re.search(r'^SRBMINER_ALGO="?([A-Za-z0-9_]*)"?', t, re.M)
         if ma and ma.group(1) == "xelishashv3": return "xel"
@@ -202,7 +231,17 @@ def mexe_wallet(novo):
     pra_srb = bool(COINS[novo].get("srb")); de_srb = _rig_var("MINER") == "srbminer" and bool(re.search(r'^SRBMINER_ALGO="?xelishashv3', t, re.M))   # so desfaz o que ESTE trocador fez (Xelis); o SRBMiner da GPU na Bancada nao e tocado
     rig_novo = None
     bx = bancada_xel(); de_custom = custom_xel_ativo()
-    if pra_srb and bx:   # Bancada: Xelis pelo SRBMiner custom no lugar do xmrig (MINER2)
+    gx = gpu_rig()
+    if pra_srb and gx:   # rig com GPU: Xelis no SRBMiner do Hive como MINER2, so CPU
+        user, worker = _conta()
+        n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+        if n and not n.endswith("\n"): n += "\n"
+        n += ('SRBMINER_ALGO="xelishashv3"\nSRBMINER_TEMPLATE="%s"\nSRBMINER_WORKER="%s"\nSRBMINER_URL="%s"\n'
+              'SRBMINER_PASS="x"\nSRBMINER_TLS=""\nSRBMINER_USER_CONFIG="--disable-gpu"\n') % (user, worker, "\n".join(COINS[novo]["urls"]))
+        c1 = 1
+        r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=srbminer', r, count=1, flags=re.M)
+        if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
+    elif pra_srb and bx:   # Bancada: Xelis pelo SRBMiner custom no lugar do xmrig (MINER2)
         user, worker = _conta()
         n = re.sub(r'^CUSTOM_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
         if n and not n.endswith("\n"): n += "\n"
@@ -229,7 +268,11 @@ def mexe_wallet(novo):
             n = re.sub(r'^CUSTOM_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
             r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=xmrig-new', r, count=1, flags=re.M)
             if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
-        if de_srb:
+        if gx and _rig_var("MINER2") == "srbminer":   # volta do Xelis (rig com GPU): MINER2 de volta para xmrig-new
+            n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
+            r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER2=.*$', 'MINER2=xmrig-new', r, count=1, flags=re.M)
+            if k != 1: raise RuntimeError("linha MINER2 do rig.conf nao encontrada")
+        elif de_srb:
             n = re.sub(r'^SRBMINER_[A-Z0-9_]*=.*\n?', '', n, flags=re.M)
             r = open(RIG).read(); rig_novo, k = re.subn(r'^MINER=.*$', 'MINER=xmrig-new', r, count=1, flags=re.M)
             if k != 1: raise RuntimeError("linha MINER do rig.conf nao encontrada")
@@ -336,6 +379,7 @@ def main():
     est = jload(EST, {})
     if cfg.get("desligado"): return 0     # para desligar numa rig: "desligado": true em cpu_sw.json
     if os.path.exists(BENCH): log("teste em andamento, nada a fazer"); return 0
+    if gpu_rig() and (not gpu_liberada() or minha_tag() not in GPU_AUTO): return 0     # v17: rigs com GPU: so testes manuais (--forcar) ate entrarem em GPU_AUTO
     atual = coin_atual()
     if atual is None: log("wallet.conf ilegivel"); return 1
     if atual == "outro": log("flight sheet nao e xmrig-new nas moedas conhecidas; nao mexo"); return 0

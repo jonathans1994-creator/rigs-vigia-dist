@@ -289,7 +289,7 @@ def main(argv):
         import socket as _s
         _tag = hashlib.sha256(("rigs-v50:" + _s.gethostname()).encode()).hexdigest()[:16]
         if tm and int(tm.get("seq", 0)) > int(est.get("tm_feito", 0)) and _tag in (tm.get("rigs") or []) \
-                and tm.get("moeda") in ("xmr", "xtm", "xel") and role in ("cpu", "bancada") and not teste \
+                and tm.get("moeda") in ("xmr", "xtm", "xel") and role in ("cpu", "bancada", "main") and not teste \
                 and os.path.exists("/home/user/cpu_switcher.py") and not os.path.exists(PATCH_OFF):
             if miner_carregando():
                 log("teste de moeda: minerador carregando; adio")
@@ -379,7 +379,7 @@ def lanca_trocador():
     if TM_LANCADO:
         return   # um teste de moeda acabou de ser iniciado (ele segura a trava); o trocador normal volta na proxima rodada
     try:
-        if open(ROLE_F).read().strip() not in ("cpu", "bancada"):
+        if open(ROLE_F).read().strip() not in ("cpu", "bancada", "main"):
             return
         p = "/home/user/cpu_switcher.py"
         if os.path.exists(p):

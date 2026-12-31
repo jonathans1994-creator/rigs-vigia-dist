@@ -52,7 +52,7 @@ SO_AVISO = {  # versao instalada guardada em vigia_estado.json (use --marcar)
 POR_RIG = {
     "rig1": ["supr", "fl4shminer", "fckhash", "xmrig", "srbminer"],
     "rig2": ["supr", "fl4shminer", "fckhash", "xmrig", "srbminer"],
-    "rig3": ["wildrig", "xmrig"],
+    "rig3": ["wildrig", "xmrig", "srbminer"],
     "bancada": ["srbminer", "srbminer_custom", "xmrig"],
     "cpu": ["xmrig"],
 }
@@ -203,7 +203,7 @@ def url_instalada(nome):
 
 def versao_instalada(nome, estado):
     if nome == "srbminer":
-        v = versao_srb()
+        v = versao_srb() or pasta_srb()   # v17: sem o srbminer rodando (CPU em XMR), vale a pasta instalada
         if v:
             return v
     if nome == "xmrig":

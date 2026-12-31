@@ -22,7 +22,7 @@ if "--com-exaustor" in sys.argv:
 if "--com-prl" in sys.argv:
     roles["main"].append({"src": "files/prl_registro.py", "dst": H + "prl_registro.py"})
 if "--com-trocador" in sys.argv:
-    for rr in ("cpu", "bancada"):
+    for rr in ("cpu", "bancada", "main"):
         roles[rr].append({"src": "files/cpu_switcher.py", "dst": H + "cpu_switcher.py"})
 import os
 DS = "diag_seq.txt"
