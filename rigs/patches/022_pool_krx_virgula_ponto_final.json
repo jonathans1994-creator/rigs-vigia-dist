@@ -1,0 +1,16 @@
+{
+ "id": "022_pool_krx_virgula_ponto_final",
+ "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/pool_krx.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "import notifica, re; notifica.enviar(re.sub(r\"(?<![\\w./:-])(\\d+)\\.(\\d+)(?![\\w.:/-])\", r\"\\1,\\2\", str(t)))",
+   "novo": "import notifica, re; notifica.enviar(re.sub(r\"(?<![\\w./:-])(\\d+)\\.(\\d+)(?![\\w:/-]|\\.\\w)\", r\"\\1,\\2\", str(t)))"
+  }
+ ]
+}

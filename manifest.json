@@ -1,6 +1,6 @@
 {
- "versao": "v88",
- "seq": 88,
+ "versao": "v89",
+ "seq": 89,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -318,6 +318,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Comando /chaves [rig] (so leitura): formato da config do Hive, sem segredos"
+  },
+  {
+   "id": "022_pool_krx_virgula_ponto_final",
+   "src": "rigs/patches/022_pool_krx_virgula_ponto_final.json",
+   "sha256": "70b7b95b2e25a78e607e7fb4880d9e89a45d3d3e2f941661c68dc1de030ebf48",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)"
   }
  ],
  "teste_moeda": {
