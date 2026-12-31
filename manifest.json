@@ -1,6 +1,6 @@
 {
- "versao": "v100",
- "seq": 100,
+ "versao": "v101",
+ "seq": 101,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -337,5 +337,11 @@
   ],
   "lclock": 1100,
   "clock": 125
+ },
+ "guarda_reload": {
+  "seq": 2,
+  "rigs": [
+   "1951cc2b86b546b4"
+  ]
  }
 }
