@@ -1,6 +1,6 @@
 {
- "versao": "v112",
- "seq": 112,
+ "versao": "v113",
+ "seq": 113,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -338,6 +338,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade com %, valores por mes e payback por rig (investimento de referencia); Rig 2 sem luz; CPU de teste rotulada"
+  },
+  {
+   "id": "024_rentabilidade_cpu_moedas",
+   "src": "rigs/patches/024_rentabilidade_cpu_moedas.json",
+   "sha256": "dd8e280f4e95b26087c134f6d2c42a60650563378a66fd8d9e3cc5929eee7379",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade mostra XMR, Tari e Xelis (R$/dia e /mes) para a CPU das rigs com GPU"
   }
  ],
  "oc_set": {

@@ -1,0 +1,31 @@
+{
+ "id": "024_rentabilidade_cpu_moedas",
+ "descricao": "Rig 1: /rentabilidade mostra XMR, Tari e Xelis (R$/dia e /mes) para a CPU das rigs com GPU",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "RENT_SEM_LUZ = (\"rig2\",)   # luz da Rig 2 e paga pelo pai do dono: fora dos custos\n",
+   "novo": "RENT_SEM_LUZ = (\"rig2\",)   # luz da Rig 2 e paga pelo pai do dono: fora dos custos\ndef _rent_taxas_cpu():\n    \"\"\"R$ por kH/s por dia de cada moeda de CPU (XMR, XTM, XEL), tirado das rigs so de CPU (rendimento do trocador de cada uma)\"\"\"\n    out = {}\n    try:\n        d = cpu_ler(); b = _btcbrl()\n    except Exception:\n        return out\n    if not b:\n        return out\n    acc = {\"XMR\": [], \"XTM\": [], \"XEL\": []}\n    for kk in d:\n        if str(kk).startswith(\"_\"):\n            continue\n        try:\n            s = d[kk]\n            if time.time() - float(s.get(\"rx\") or 0) > 3600:\n                continue\n            tot = float(s.get(\"tot2\") or s.get(\"tot\") or 0) / 1000.0\n            if tot < 0.5:\n                continue\n            rx = tot / 0.86 if int(s.get(\"mc\") or 0) == 3 else tot\n            for c, ch, h in ((\"XMR\", \"s_xmr\", rx), (\"XTM\", \"s_xtm\", rx), (\"XEL\", \"s_xel\", rx * 0.86)):\n                v = float(s.get(ch) or 0)\n                if v > 0:\n                    acc[c].append(v * b / h)\n        except Exception:\n            continue\n    for c, v in acc.items():\n        if v:\n            out[c] = _rent_med(v)\n    return out\ndef _rent_linhas_cpu(cpu, TX):\n    \"\"\"moedas da CPU de uma rig com GPU: XMR, Tari e Xelis em R$/dia (hash medido da propria rig; Xelis medido nos testes quando existe)\"\"\"\n    hx = _rent_med(cpu[\"XMR\"]) if cpu.get(\"XMR\") else 0\n    if not hx:\n        return []\n    xe = cpu.get(\"XELISHASHV3\")\n    hl = _rent_med(xe) if xe else hx * 0.86\n    ops = []\n    for c, h in ((\"XMR\", hx), (\"XTM\", hx), (\"XEL\", hl)):\n        if TX.get(c):\n            ops.append((h * TX[c], c, h))\n    ops.sort(reverse=True)\n    out = []\n    for i, (v, c, h) in enumerate(ops):\n        out.append(\"%s\\U0001F5A5 <b>CPU %s</b> \\u00b7 %s \\u00b7 R$ %s/dia (R$ %s/m\\u00eas)%s%s\" % (\"\\u2B50 \" if (i == 0 and len(ops) > 1) else \"   \", c, fh(h), virg(\"%.2f\" % v), virg(\"%.0f\" % (v * 30)), \"  \\u2190 agora\" if c == \"XMR\" else \"\", \"\" if (c != \"XEL\" or xe) else \" (hash estimado)\"))\n    return out\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "    L = [\"\\U0001F4B0 <b>Rentabilidade por dia</b>\",",
+   "novo": "    try:\n        _TX = _rent_taxas_cpu()\n    except Exception:\n        _TX = {}\n    L = [\"\\U0001F4B0 <b>Rentabilidade por dia</b>\","
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "        for a, v in cpu.items():\n            khs = _rent_med(v)\n            rot = ",
+   "novo": "        try:\n            _lc = _rent_linhas_cpu(cpu, _TX)\n        except Exception:\n            _lc = []\n        if _lc:\n            L.extend(_lc)\n        for a, v in (cpu.items() if not _lc else []):\n            khs = _rent_med(v)\n            rot = "
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "Bancada ainda fora do resumo.\")",
+   "novo": "Bancada ainda fora do resumo. CPU: XMR e Tari usam o mesmo algoritmo, o bot ainda n\\u00e3o distingue qual est\\u00e1 ativa; valores de Tari e Xelis v\\u00eam das rigs s\\u00f3 de CPU (estimativa).\")"
+  }
+ ]
+}
