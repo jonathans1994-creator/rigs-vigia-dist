@@ -1,6 +1,6 @@
 {
- "versao": "v107",
- "seq": 107,
+ "versao": "v108",
+ "seq": 108,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -330,6 +330,13 @@
    "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)"
   }
  ],
+ "teste_moeda": {
+  "seq": 10,
+  "rigs": [
+   "1cd87b97f5cba440"
+  ],
+  "moeda": "xel"
+ },
  "oc_set": {
   "seq": 3,
   "rigs": [
