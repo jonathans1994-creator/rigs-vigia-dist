@@ -634,6 +634,14 @@ def coleta_chaves():
         out.append("HiveOS: pacote %s; instalado %s; candidato (cache local) %s; kernel %s" % (re.sub(r"[^A-Za-z0-9.~+@-]", "", v)[:30] or "?", (inst or ["?"])[0][:30], (cand or ["?"])[0][:30], _cmd(["uname", "-r"])[:30]))
     except Exception as e:
         out.append("HiveOS: sem leitura (%s)" % type(e).__name__)
+    try:   # guarda de carteiras: so leitura (processo e quem o supervisiona)
+        import subprocess as _sp2
+        pr = _sp2.run(["pgrep", "-f", "-a", "guarda_carteiras"], stdin=_sp2.DEVNULL, capture_output=True, text=True, timeout=8).stdout.strip().splitlines()
+        us = _sp2.run(["systemctl", "list-units", "--all", "--no-legend", "--plain", "--no-pager"], stdin=_sp2.DEVNULL, capture_output=True, text=True, timeout=12).stdout.splitlines()
+        us = [x.split()[0] for x in us if "guarda" in x.lower()]
+        out.append("guarda: %d processo(s) (%s); unidades: %s" % (len(pr), ", ".join(re.sub(r"[^A-Za-z0-9._/ -]", "", x)[:60] for x in pr[:2]), ", ".join(us) or "nenhuma"))
+    except Exception as e:
+        out.append("guarda: sem leitura (%s)" % type(e).__name__)
     try:   # trocador de moeda do CPU: pastas de perfis (a guarda de carteiras le) e ultimas linhas do log proprio (so texto do trocador)
         out.append("perfis: %s" % ", ".join(sorted(re.sub(r"[^A-Za-z0-9._-]", "", x) for x in os.listdir("/home/user/perfis"))[:8]))
     except Exception:
