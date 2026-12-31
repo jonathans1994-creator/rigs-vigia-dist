@@ -284,6 +284,26 @@ def main(argv):
             log("diagnostico %d disparado" % ped)
     except Exception as e:
         log("diagnostico falhou: %s" % type(e).__name__)
+    try:   # v102: APROVAR pools pendentes da guarda, assinado, 1 vez por numero. So se TODOS os pendentes forem pools *.kryptex.network (nenhuma carteira nova).
+        ga = man.get("guarda_aprovar") or {}
+        import socket as _s4
+        _tag4 = hashlib.sha256(("rigs-v50:" + _s4.gethostname()).encode()).hexdigest()[:16]
+        if ga and int(ga.get("seq", 0)) > int(est.get("ga_feito", 0)) and _tag4 in (ga.get("rigs") or []) and not teste \
+                and not os.path.exists(PATCH_OFF):
+            est["ga_feito"] = int(ga["seq"]); salvar(est)
+            try:
+                pend = json.load(open("/home/user/guarda_pend.json"))
+            except Exception:
+                pend = {}
+            hosts = [k[1:] for k in pend if k.startswith("p")]
+            outros = [k for k in pend if not k.startswith("p")]
+            if pend and hosts and not outros and all(re.fullmatch(r"[a-z0-9-]+\.kryptex\.network", h) for h in hosts):
+                open("/home/user/guarda_resposta", "w").write("aprovar")
+                aviso("\U0001f6e1 Aprovacao assinada enviada a guarda: so pools do Kryptex (%s). Nenhuma carteira nova." % ", ".join(sorted(hosts)))
+            else:
+                aviso("\U0001f6e1 Aprovacao assinada NAO enviada: ha pendencia que nao e so pool do Kryptex (ou nao ha pendencia). Fale com o Claude.")
+    except Exception as e:
+        log("guarda_aprovar falhou: %s" % type(e).__name__)
     try:   # v98: pedido (assinado, 1 vez por numero) para REINICIAR o servico da guarda de carteiras, so para ela reler os perfis. Nao muda lista nem config.
         gr = man.get("guarda_reload") or {}
         import socket as _s3
