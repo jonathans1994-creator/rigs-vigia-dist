@@ -1,6 +1,6 @@
 {
- "versao": "v93",
- "seq": 93,
+ "versao": "v94",
+ "seq": 94,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -331,7 +331,7 @@
   }
  ],
  "teste_moeda": {
-  "seq": 5,
+  "seq": 6,
   "rigs": [
    "ad6ad2d2339ad2c9"
   ],
