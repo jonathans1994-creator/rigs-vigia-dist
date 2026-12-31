@@ -1,0 +1,41 @@
+{
+ "id": "028_rentabilidade_scores_rig",
+ "descricao": "Rig 1: /rentabilidade usa o rendimento por moeda calculado pelo trocador de cada rig (corrige o Xelis inflado)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "        _cur = None\n",
+   "novo": "        _cur = None\n        _ss = None\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                    if m2.get(\"coin\"):",
+   "novo": "                    if m2.get(\"s\"):\n                        _ss = m2[\"s\"]\n                    if m2.get(\"coin\"):"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "_lc = _rent_linhas_cpu(cpu, _TX, _cur)",
+   "novo": "_lc = _rent_linhas_cpu(cpu, _TX, _cur, _ss)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "def _rent_linhas_cpu(cpu, TX, cur=None):",
+   "novo": "def _rent_linhas_cpu(cpu, TX, cur=None, ssat=None):"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "    ops.sort(reverse=True)\n",
+   "novo": "    try:\n        if ssat and len(ssat) >= 2:\n            _b = _btcbrl()\n            ops = [(float(ssat[k]) * 1e-8 * _b, c, h) for k, c, h in ((\"xmr\", \"XMR\", hx), (\"xtm\", \"XTM\", hx), (\"xel\", \"XEL\", hl)) if ssat.get(k)]\n    except Exception:\n        pass\n    ops.sort(reverse=True)\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "valores de Tari e Xelis v\\u00eam das rigs s\\u00f3 de CPU (estimativa).",
+   "novo": "valores da CPU das rigs com GPU v\\u00eam do c\\u00e1lculo do trocador de cada rig (m\\u00e9dia de ~1 h)."
+  }
+ ]
+}

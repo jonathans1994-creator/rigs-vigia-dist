@@ -1,6 +1,6 @@
 {
- "versao": "v116",
- "seq": 116,
+ "versao": "v117",
+ "seq": 117,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -368,6 +368,26 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade marca a moeda real da CPU (XMR/Tari/Xelis) nas rigs de GPU"
+  },
+  {
+   "id": "027_publica_scores_cpu",
+   "src": "rigs/patches/027_publica_scores_cpu.json",
+   "sha256": "2c5c77dbb6fb9b9555878041d13b2dfeb25ae0977651cb1274effa08414eddd8",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: o feed leva o rendimento por moeda da CPU (media de 1 h do trocador); so leitura"
+  },
+  {
+   "id": "028_rentabilidade_scores_rig",
+   "src": "rigs/patches/028_rentabilidade_scores_rig.json",
+   "sha256": "6cf95827e295007a32d3ef1843306172c2bcb60c0a548286437261c9b989998c",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade usa o rendimento por moeda calculado pelo trocador de cada rig (corrige o Xelis inflado)"
   }
  ],
  "oc_set": {
