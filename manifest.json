@@ -1,6 +1,6 @@
 {
- "versao": "v81",
- "seq": 81,
+ "versao": "v82",
+ "seq": 82,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -293,6 +293,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: relatorio so mostra \"Total geral\" quando ha receita de CPU (evita \"CPUs R$ 0,00\")"
+  },
+  {
+   "id": "020_pool_krx_virgula",
+   "src": "rigs/patches/020_pool_krx_virgula.json",
+   "sha256": "7942c7c2397d6d87a6f42a6654051c952bef7307c04f43686771e2c99b816faa",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: mensagens do pool_krx com virgula decimal (so numeros soltos)"
   }
  ],
  "teste_moeda": {

@@ -1,0 +1,16 @@
+{
+ "id": "020_pool_krx_virgula",
+ "descricao": "Rig 1: mensagens do pool_krx com virgula decimal (so numeros soltos)",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/pool_krx.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "import notifica; notifica.enviar(t)",
+   "novo": "import notifica, re; notifica.enviar(re.sub(r\"(?<![\\w./:-])(\\d+)\\.(\\d+)(?![\\w.:/-])\", r\"\\1,\\2\", str(t)))"
+  }
+ ]
+}
