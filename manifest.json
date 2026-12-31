@@ -1,6 +1,6 @@
 {
- "versao": "v83",
- "seq": 83,
+ "versao": "v84",
+ "seq": 84,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -303,6 +303,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: mensagens do pool_krx com virgula decimal (so numeros soltos)"
+  },
+  {
+   "id": "021_chaves_cmd",
+   "src": "rigs/patches/021_chaves_cmd.json",
+   "sha256": "1c7053f59cbd9f9b89612ffb935ea288c26b423d5828dac254477a62eaa99146",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Comando /chaves [rig] (so leitura): formato da config do Hive, sem segredos"
   }
  ],
  "teste_moeda": {

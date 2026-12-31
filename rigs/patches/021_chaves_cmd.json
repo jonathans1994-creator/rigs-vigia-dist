@@ -1,0 +1,21 @@
+{
+ "id": "021_chaves_cmd",
+ "descricao": "Comando /chaves [rig] (so leitura): formato da config do Hive, sem segredos",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "if c in (\"/oc\", \"/sis\", \"/log\", \"/auditoria\"): return _info(txt, chat)",
+   "novo": "if c in (\"/oc\", \"/sis\", \"/log\", \"/auditoria\", \"/chaves\"): return _info(txt, chat)"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "/auditoria [cpu] - confere os textos do bot (so leitura, Rig 1)",
+   "novo": "/auditoria [cpu] - confere os textos do bot (so leitura, Rig 1)\\n/chaves [rig] - formato da config do Hive (so nomes)"
+  }
+ ]
+}
