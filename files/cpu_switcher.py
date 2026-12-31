@@ -32,6 +32,24 @@ MIN_TROCA_MIN = 1800      # v18 (31/12): so 30 min de piso entre trocas; quem de
 # (mediana medida no historico do bot em 31/12: Rig 1 = 4 min, Rigs 2 e 3 = ate 3 min, limitado pela leitura de ~3 min); rigs de CPU: 3 min (a medir).
 # GPU_BTC_DIA = receita aproximada da GPU da rig (BTC/dia, 31/12; so para calcular a perda). Etiqueta desconhecida: 3 min e sem GPU.
 HORIZ_H = 6.0; K_PERDA = 2.0
+MIN_TROCA_CPU_MIN = 3600   # v19: rigs so de CPU esperam 1 h entre trocas (os precos de Monero e Tari oscilam ~5% a cada 10 min)
+N_MED = 6; MIN_LEITURAS = 4; JANELA_MED = 4200   # v19: decide pela media das ultimas 6 leituras (~1 h); sem pelo menos 4, nao troca
+# v19: hash do Xelis / hash RandomX medido nos testes de 31/12 (CPU da rig com GPU). Antes valia 0,86 para todas e subestimava Rigs 1 e 3.
+XEL_RATIO = {"1cd87b97f5cba440": 1.05, "1951cc2b86b546b4": 0.88, "ad6ad2d2339ad2c9": 1.08}
+def ratio_de(c):
+    if c == "xel": return XEL_RATIO.get(minha_tag(), COINS["xel"].get("ratio", 1.0))
+    return COINS[c].get("ratio", 1.0) if c in COINS else 1.0
+def suaviza(est, sc, t):
+    """junta a leitura de agora ao historico (so ~1 h) e devolve (media por moeda, n leituras)"""
+    H = [x for x in est.get("sc_hist", []) if isinstance(x, dict) and t - x.get("t", 0) < JANELA_MED]
+    H.append({"t": t, "sc": {c: v for c, v in sc.items()}}); H = H[-N_MED:]
+    est["sc_hist"] = H
+    med = {}
+    for c in sc:
+        v = [x["sc"][c] for x in H if x["sc"].get(c, 0) > 0]
+        if v: med[c] = sum(v) / len(v)
+    est["score_med"] = med; est["n_med"] = len(H)
+    return med, len(H)
 PARADA_MIN = {"1cd87b97f5cba440": 4.0, "1951cc2b86b546b4": 3.0, "ad6ad2d2339ad2c9": 3.0}
 GPU_BTC_DIA = {"1cd87b97f5cba440": 5.2e-5, "1951cc2b86b546b4": 4.1e-5, "ad6ad2d2339ad2c9": 2.0e-6, "665c77f47c195f5d": 1.3e-6}
 def vale_trocar(tag, sc, atual, melhor):
@@ -435,8 +453,8 @@ def main():
     # hashrate RandomX de referencia (XMR e Tari rendem o mesmo); Xelis e estimado por proporcao ate ser medido
     base = cfg["hs"].get(atual) or h
     if not base: log("sem hashrate conhecido"); return 0
-    rx = base / COINS[atual].get("ratio", 1.0) if atual in COINS else base
-    hs_de = lambda c: cfg["hs"].get(c) or rx * COINS[c].get("ratio", 1.0)
+    rx = base / ratio_de(atual) if atual in COINS else base
+    hs_de = lambda c: cfg["hs"].get(c) or rx * ratio_de(c)
     dados = {}; sc = {}
     ruins = est.get("ruins", {})
     moedas = list(cfg["moedas"])
@@ -457,8 +475,14 @@ def main():
     if atual not in sc: log("sem dado da moeda atual; nao troco"); return 0
     livres = {c: v for c, v in sc.items() if ruins.get(c, 0) < agora()}
     log("scores(BTC/dia): " + " ".join("%s=%.3e" % (c, v) for c, v in sc.items()) + " atual=%s" % atual)
-    est["ultimo_score"] = {c: v for c, v in sc.items()}; jsave(EST, est)
-    melhor = escolhe(atual, {c: v for c, v in sc.items()}, livres, cfg)   # v15: 3 verificacoes seguidas (10 min cada) antes de trocar, igual as GPUs
+    est["ultimo_score"] = {c: v for c, v in sc.items()}
+    try: scd, _nl = suaviza(est, sc, agora())
+    except Exception as e: log("media: %r" % (e,)); scd, _nl = dict(sc), 0
+    jsave(EST, est)
+    if _nl < MIN_LEITURAS: log("so %d leitura(s) na media; ainda nao decido" % _nl); return 0
+    scd = {c: scd.get(c, v) for c, v in sc.items()}
+    log("media(BTC/dia, %d leituras): " % _nl + " ".join("%s=%.3e" % (c, v) for c, v in scd.items()))
+    melhor = escolhe(atual, scd, livres, cfg)   # v15: 3 verificacoes seguidas (10 min cada) antes de trocar, igual as GPUs
     if melhor == atual:
         if est.get("voto"): est["voto"] = {}; jsave(EST, est)
         return 0
@@ -467,13 +491,13 @@ def main():
     est["voto"] = {"cand": melhor, "de": atual, "n": n}; jsave(EST, est)
     log("candidata: %s (voto %d/%d)" % (melhor, n, VOTOS))
     if n < VOTOS: return 0
-    minimo = MIN_TROCA_MIN       # v18: piso de 30 min entre trocas; a decisao de verdade e a conta de custo da parada abaixo
+    minimo = MIN_TROCA_MIN if gpu_rig() else MIN_TROCA_CPU_MIN       # v19: 30 min nas rigs com GPU (a conta de custo da parada decide); 1 h nas rigs so de CPU
     if agora() - est.get("ultima_troca", 0) < minimo: log("3 votos ok mas ainda dentro do intervalo minimo entre trocas"); return 0
-    _ok, _tx = vale_trocar(minha_tag(), sc, atual, melhor)
+    _ok, _tx = vale_trocar(minha_tag(), scd, atual, melhor)
     log("custo da troca %s->%s: %s" % (atual, melhor, _tx))
     if not _ok: return 0   # os votos ficam; reavalia na proxima rodada (o preco muda)
     if up and up < 300 and h <= 0: log("minerador ainda carregando; espero"); return 0
-    ganho = sc[melhor] / sc[atual] - 1; est['voto'] = {}
+    ganho = scd[melhor] / scd[atual] - 1; est['voto'] = {}
     troca(atual, melhor, ("rende ~%d%% a mais" % round(ganho * 100)) if ganho >= 0.02 else "rendimento parecido", est)
     return 0
 
