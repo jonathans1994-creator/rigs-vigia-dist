@@ -498,7 +498,7 @@ def coleta_log():
     return cab + "\n" + ("\n".join(ls) if ls else "(sem linhas leg\u00edveis)")
 
 import ast
-AUD_ARQS = ("central_bot", "pool_krx", "switcher_krx_prl", "saude_rigs", "tempo_moedas", "radar_moedas", "exaustor", "energia", "notifica", "vigia_extra")
+AUD_ARQS = ("central_bot", "pool_krx", "switcher_krx_prl", "saude_rigs", "tempo_moedas", "radar_moedas", "exaustor", "energia", "notifica")
 _AUD_FMT = re.compile(r"%\.\d[fe]|:\.\d[fe]\}")
 _AUD_OK = ("virg(", 'replace(".", ",")', "replace('.', ',')", "fh(", "_hv(", "fm(", "cpu_fm(", "_vc(", "fmt")
 _AUD_SEG = re.compile(r"token|wallet|passw|secret|api\.telegram|://|bot[0-9]{6,}|[0-9]{8,}:[A-Za-z0-9_-]{30,}", re.I)
@@ -561,6 +561,21 @@ def coleta_aud(modo=""):
                 L.append("\n\u2699 %s (%d linhas)\n%s" % (n.name, len(seg), "\n".join(x[:110] for x in seg[:34])))
     return "\n".join(L)[:3600]
 
+def coleta_ver(nome, ini, fim):
+    """Mostra linhas de um arquivo da lista fixa (so leitura, ate 45 linhas, sem linhas com segredos)."""
+    if nome not in AUD_ARQS:
+        return "Arquivo fora da lista: " + ", ".join(AUD_ARQS)
+    try:
+        ls = open("/home/user/%s.py" % nome, encoding="utf-8").read().splitlines()
+    except Exception:
+        return "Nao consegui ler %s." % nome
+    ini = max(1, ini); fim = min(len(ls), max(ini, fim), ini + 44)
+    out = ["%s linhas %d-%d de %d" % (nome, ini, fim, len(ls))]
+    for i in range(ini, fim + 1):
+        l = ls[i - 1]
+        out.append("%d %s" % (i, "(linha omitida)" if _AUD_SEG.search(l) else l[:120]))
+    return "\n".join(out)[:3800]
+
 def _info_texto(tipo):
     if tipo == "auditoria": return coleta_aud()
     return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())
@@ -571,8 +586,10 @@ def cmd_info(txt):
     p = txt.strip().split()
     tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
     if tipo not in INFO_TIPOS:
-        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas] (/auditoria [cpu] so na Rig 1)"
+        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas] (/auditoria [cpu] ou /auditoria ver arquivo ini fim, so na Rig 1)"
     if tipo == "auditoria":   # so a Rig 1 (onde ficam o bot e o calibrador); opcao 'cpu' mostra o calculo da receita das CPUs
+        if len(p) >= 5 and p[1].lower() == "ver" and p[3].isdigit() and p[4].isdigit():
+            return "Rig 1:\n" + coleta_ver(p[2].lower(), int(p[3]), int(p[4]))
         return "Rig 1:\n" + coleta_aud(p[1].lower() if len(p) > 1 and p[1].lower() == "cpu" else "")
     alvo = (p[1].lower() if len(p) > 1 else "todas")
     if alvo not in ("rig1", "rig2", "rig3", "bancada", "todas"):

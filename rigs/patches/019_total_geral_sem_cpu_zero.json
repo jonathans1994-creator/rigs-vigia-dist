@@ -1,0 +1,16 @@
+{
+ "id": "019_total_geral_sem_cpu_zero",
+ "descricao": "Rig 1: relatorio so mostra \"Total geral\" quando ha receita de CPU (evita \"CPUs R$ 0,00\")",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "if _t and _t.get(\"rec\") is not None:",
+   "novo": "if _t and _t.get(\"rec\") is not None and _tc > 0:"
+  }
+ ]
+}

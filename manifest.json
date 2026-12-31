@@ -1,6 +1,6 @@
 {
- "versao": "v80",
- "seq": 80,
+ "versao": "v81",
+ "seq": 81,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -74,7 +74,7 @@
     "src": "files/vigia_extra.py",
     "dst": "/home/user/vigia_extra.py",
     "restart": "vigia-extra",
-    "sha256": "6dcf3e40342c88ff93817b04325c0688a0a4d4d7b46b528485ed3aad86e2de85"
+    "sha256": "ea43ce0c149ae7acf069c9c4bddf26e4bbd07c415f7d9d377de96b9f8f1ce61f"
    },
    {
     "src": "files/rigs_update.py",
@@ -283,6 +283,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: comando /auditoria (so leitura) confere os textos do bot e dos calibradores"
+  },
+  {
+   "id": "019_total_geral_sem_cpu_zero",
+   "src": "rigs/patches/019_total_geral_sem_cpu_zero.json",
+   "sha256": "be8738687e04f39f8f98e2d340db3d6de7e712a99eaba44afbff7028ae889bf8",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: relatorio so mostra \"Total geral\" quando ha receita de CPU (evita \"CPUs R$ 0,00\")"
   }
  ],
  "teste_moeda": {
