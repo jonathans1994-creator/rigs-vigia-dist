@@ -1,6 +1,6 @@
 {
- "versao": "v99",
- "seq": 99,
+ "versao": "v100",
+ "seq": 100,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -33,7 +33,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "f2b36f8c9cfd986e68a852715c699f272685e9b4b3eec948c7660ef97a22b955"
+    "sha256": "ac3f897113d48fc1bb8e3d7499e730bb2d9e7ee6d6de48e714d5850adbd5e8c3"
    }
   ],
   "bancada": [
@@ -66,7 +66,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "f2b36f8c9cfd986e68a852715c699f272685e9b4b3eec948c7660ef97a22b955"
+    "sha256": "ac3f897113d48fc1bb8e3d7499e730bb2d9e7ee6d6de48e714d5850adbd5e8c3"
    }
   ],
   "main": [
@@ -104,7 +104,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "f2b36f8c9cfd986e68a852715c699f272685e9b4b3eec948c7660ef97a22b955"
+    "sha256": "ac3f897113d48fc1bb8e3d7499e730bb2d9e7ee6d6de48e714d5850adbd5e8c3"
    }
   ]
  },
@@ -330,13 +330,6 @@
    "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)"
   }
  ],
- "teste_moeda": {
-  "seq": 7,
-  "rigs": [
-   "ad6ad2d2339ad2c9"
-  ],
-  "moeda": "xmr"
- },
  "oc_set": {
   "seq": 1,
   "rigs": [
