@@ -1,6 +1,6 @@
 {
- "versao": "v111",
- "seq": 111,
+ "versao": "v112",
+ "seq": 112,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -328,6 +328,16 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)"
+  },
+  {
+   "id": "023_rentabilidade_payback",
+   "src": "rigs/patches/023_rentabilidade_payback.json",
+   "sha256": "2499f3698fd3d06feea0eba4763d516d389403bea3f9b3203776b103d8ed78d4",
+   "rigs": [
+    "1cd87b97f5cba440"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rig 1: /rentabilidade com %, valores por mes e payback por rig (investimento de referencia); Rig 2 sem luz; CPU de teste rotulada"
   }
  ],
  "oc_set": {

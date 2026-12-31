@@ -1,0 +1,61 @@
+{
+ "id": "023_rentabilidade_payback",
+ "descricao": "Rig 1: /rentabilidade com %, valores por mes e payback por rig (investimento de referencia); Rig 2 sem luz; CPU de teste rotulada",
+ "rigs": [
+  "1cd87b97f5cba440"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/central_bot.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "def _rent_txt():\n",
+   "novo": "RENT_INV = {\"rig1\": 8850.0, \"rig2\": 7200.0, \"rig3\": 250.0}   # payback de REFERENCIA (placas + parte do solar), valores do dono 31/12\nRENT_SEM_LUZ = (\"rig2\",)   # luz da Rig 2 e paga pelo pai do dono: fora dos custos\ndef _rent_txt():\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            luz = w / 1000.0 * 24 * TARIFA[r]\n",
+   "novo": "            luz = 0.0 if r in RENT_SEM_LUZ else w / 1000.0 * 24 * TARIFA[r]\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "        linhas.sort(key=lambda x: -(x[5] if x[5] is not None else -1e9))\n",
+   "novo": "        linhas.sort(key=lambda x: -(x[5] if x[5] is not None else -1e9))\n        try:\n            _at0 = alg(ss[-1][\"m1\"][\"algo\"]) if (ss and (ss[-1].get(\"m1\") or {}).get(\"algo\")) else None\n        except Exception:\n            _at0 = None\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            L.append(\"%s<b>%s</b> \\u00b7 %s \\u00b7 %d W\" % (est, html.escape(a), fh(khs), round(w)))\n",
+   "novo": "            _pc = \"\"\n            try:\n                if i > 0 and linhas[0][5] and linhas[0][5] > 0 and liq is not None:\n                    _pc = \" (\" + virg(\"%+.0f\" % (100 * (liq / linhas[0][5] - 1))) + \"%)\"\n            except Exception:\n                _pc = \"\"\n            L.append(\"%s<b>%s</b>%s \\u00b7 %s \\u00b7 %d W%s\" % (est, html.escape(a), _pc, fh(khs), round(w), \"  \\u2190 agora\" if a == _at0 else \"\"))\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                L.append(\"      R$ %s \\u2212 luz R$ %s = <b>R$ %s</b>\" % (virg(\"%.2f\" % bruto), virg(\"%.2f\" % luz), virg(\"%.2f\" % liq)))\n",
+   "novo": "                L.append(\"      R$ %s \\u2212 luz R$ %s = <b>R$ %s</b>\" % (virg(\"%.2f\" % bruto), virg(\"%.2f\" % luz), virg(\"%.2f\" % liq)))\n                L.append(\"      m\\u00eas: R$ %s \\u2212 luz R$ %s = R$ %s\" % (virg(\"%.0f\" % (bruto * 30)), virg(\"%.0f\" % (luz * 30)), virg(\"%.0f\" % (liq * 30))))\n                _iv = RENT_INV.get(r)\n                if _iv and liq > 0:\n                    L.append(\"      payback: %d dias (%s meses) \\u00b7 %s%% ao m\\u00eas\" % (round(_iv / liq), virg(\"%.1f\" % (_iv / liq / 30.0)), virg(\"%.1f\" % (100.0 * liq * 30 / _iv))))\n                elif _iv:\n                    L.append(\"      payback: n\\u00e3o se paga (l\\u00edquido negativo)\")\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            rot = \"CPU\" if a == \"XMR\" else \"2\\u00ba minerador\"\n",
+   "novo": "            rot = \"CPU\" if a == \"XMR\" else \"CPU (teste)\"\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                L.append(\"\\U0001F5A5 %s \\u00b7 %s \\u00b7 %s\" % (rot, html.escape(a), fh(khs)))\n",
+   "novo": "                L.append(\"\\U0001F5A5 %s \\u00b7 %s \\u00b7 %s (medido nos testes; sem pre\\u00e7o por hash ainda)\" % (rot, html.escape(\"XEL\" if a == \"XELISHASHV3\" else a), fh(khs)))\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "        _tt = 0.0\n",
+   "novo": "        _tt = 0.0; _inv_t = 0.0; _liq_t = 0.0\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "            L.append(\"\\u2022 <b>%s</b>: %s = <b>%s/dia</b>\" % (html.escape(RIGS[r][0]), \"  \".join(_p), _sg(_t)))\n        L.append(\"Total das rigs acima: <b>%s/dia</b>\" % _sg(_tt))\n",
+   "novo": "            L.append(\"\\u2022 <b>%s</b>: %s = <b>%s/dia</b>\" % (html.escape(RIGS[r][0]), \"  \".join(_p), _sg(_t)))\n            try:\n                _iv = RENT_INV.get(r)\n                if _iv and _t > 0:\n                    _inv_t += _iv; _liq_t += _t\n                    L.append(\"   payback: %d dias (%s meses) \\u00b7 R$ %s por m\\u00eas \\u00b7 investimento R$ %s\" % (round(_iv / _t), virg(\"%.1f\" % (_iv / _t / 30.0)), virg(\"%.0f\" % (_t * 30)), virg(\"%.0f\" % _iv)))\n            except Exception:\n                pass\n        L.append(\"Total das rigs acima: <b>%s/dia</b>\" % _sg(_tt))\n        try:\n            if _inv_t > 0 and _liq_t > 0:\n                L.append(\"Payback geral (rigs acima): %d dias (%s meses) \\u00b7 investimento R$ %s \\u00b7 R$ %s por m\\u00eas\" % (round(_inv_t / _liq_t), virg(\"%.1f\" % (_inv_t / _liq_t / 30.0)), virg(\"%.0f\" % _inv_t), virg(\"%.0f\" % (_liq_t * 30))))\n        except Exception:\n            pass\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "\\u2B50 = melhor moeda da rig.\")\n    return \"\\n\".join(L)\ndef _rent_cpus():",
+   "novo": "\\u2B50 = melhor moeda da rig. Payback = investimento \\u00f7 l\\u00edquido por dia (placas + parte do solar; valores de refer\\u00eancia). Rig 2: luz paga pelo pai, fora do custo. Bancada ainda fora do resumo.\")\n    return \"\\n\".join(L)\ndef _rent_cpus():"
+  }
+ ]
+}
