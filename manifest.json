@@ -1,6 +1,6 @@
 {
- "versao": "v89",
- "seq": 89,
+ "versao": "v90",
+ "seq": 90,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -33,7 +33,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "57d9e0105f59c48428232cc566e1a1825e62af9b7b549a4f6c931f9228bc3c85"
+    "sha256": "741ac8db1b8be9bc1ecb89a21318f4a5fc8ccaff2b4eab37df51861452ef889e"
    }
   ],
   "bancada": [
@@ -66,7 +66,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "57d9e0105f59c48428232cc566e1a1825e62af9b7b549a4f6c931f9228bc3c85"
+    "sha256": "741ac8db1b8be9bc1ecb89a21318f4a5fc8ccaff2b4eab37df51861452ef889e"
    }
   ],
   "main": [
@@ -104,7 +104,7 @@
    {
     "src": "files/cpu_switcher.py",
     "dst": "/home/user/cpu_switcher.py",
-    "sha256": "57d9e0105f59c48428232cc566e1a1825e62af9b7b549a4f6c931f9228bc3c85"
+    "sha256": "741ac8db1b8be9bc1ecb89a21318f4a5fc8ccaff2b4eab37df51861452ef889e"
    }
   ]
  },

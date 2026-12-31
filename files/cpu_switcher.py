@@ -100,6 +100,25 @@ SRB_DIR_HIVE = P("SW_SRB_DIR", "/hive/miners/srbminer")
 def minha_tag():
     import hashlib, socket
     return hashlib.sha256(("rigs-v50:" + socket.gethostname()).encode()).hexdigest()[:16]
+PERFIL_POOLS = P("SW_PERFIL_POOLS", "/home/user/perfis/moedas_cpu/wallet.conf")
+def garante_pools():
+    """A guarda de carteiras tambem le /home/user/perfis/*/wallet.conf. Grava aqui os pools FIXOS do Kryptex que este trocador usa
+    (so nomes de pool, nenhuma carteira), para que um unico /aprovar cubra XMR, Tari e Xelis e a troca de moeda nao gere alerta de
+    'pool novo' (que para a rig em 60 min sem resposta). Devolve True se gravou algo novo."""
+    L = []; i = 0
+    for k, v in COINS.items():
+        for u in v["urls"]:
+            i += 1; L.append('MOEDA_%s_%d_URL="%s"' % (k.upper(), i, u))
+    txt = "\n".join(L) + "\n"
+    try:
+        if open(PERFIL_POOLS).read() == txt: return False
+    except Exception: pass
+    os.makedirs(os.path.dirname(PERFIL_POOLS), exist_ok=True)
+    with open(PERFIL_POOLS + ".tmp", "w") as f: f.write(txt)
+    os.replace(PERFIL_POOLS + ".tmp", PERFIL_POOLS)
+    log("gravei a lista de pools do Kryptex em perfis/moedas_cpu (precisa de /aprovar na guarda de carteiras)")
+    return True
+
 def gpu_rig():
     """rig com GPU num minerador proprio (custom/outro) e o CPU como MINER2"""
     return _rig_var("MINER") not in ("", None, "xmrig-new", "srbminer") and _rig_var("MINER2") in ("xmrig-new", "srbminer")
@@ -379,6 +398,9 @@ def main():
     est = jload(EST, {})
     if cfg.get("desligado"): return 0     # para desligar numa rig: "desligado": true em cpu_sw.json
     if os.path.exists(BENCH): log("teste em andamento, nada a fazer"); return 0
+    if gpu_liberada():
+        try: garante_pools()
+        except Exception as e: log("pools: %r" % (e,))
     if gpu_rig() and (not gpu_liberada() or minha_tag() not in GPU_AUTO): return 0     # v17: rigs com GPU: so testes manuais (--forcar) ate entrarem em GPU_AUTO
     atual = coin_atual()
     if atual is None: log("wallet.conf ilegivel"); return 1
