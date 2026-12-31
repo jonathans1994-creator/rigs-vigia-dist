@@ -1,6 +1,6 @@
 {
- "versao": "v97",
- "seq": 97,
+ "versao": "v98",
+ "seq": 98,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -13,7 +13,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
+    "sha256": "cd284230bd5636df6caff08c1241b0c19712814eaca2e0fb2f63983cf5591357"
    },
    {
     "src": "files/backup_config.py",
@@ -46,7 +46,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
+    "sha256": "cd284230bd5636df6caff08c1241b0c19712814eaca2e0fb2f63983cf5591357"
    },
    {
     "src": "files/backup_config.py",
@@ -79,7 +79,7 @@
    {
     "src": "files/rigs_update.py",
     "dst": "/home/user/rigs_update.py",
-    "sha256": "b0aba8c3d52d138f23667b9a5fc7a8d423fab78feee821fde161393af3f5b8a5"
+    "sha256": "cd284230bd5636df6caff08c1241b0c19712814eaca2e0fb2f63983cf5591357"
    },
    {
     "src": "files/backup_config.py",
@@ -344,5 +344,11 @@
   ],
   "lclock": 1100,
   "clock": 125
+ },
+ "guarda_reload": {
+  "seq": 1,
+  "rigs": [
+   "ad6ad2d2339ad2c9"
+  ]
  }
 }

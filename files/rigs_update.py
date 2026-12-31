@@ -284,6 +284,17 @@ def main(argv):
             log("diagnostico %d disparado" % ped)
     except Exception as e:
         log("diagnostico falhou: %s" % type(e).__name__)
+    try:   # v98: pedido (assinado, 1 vez por numero) para REINICIAR o servico da guarda de carteiras, so para ela reler os perfis. Nao muda lista nem config.
+        gr = man.get("guarda_reload") or {}
+        import socket as _s3
+        _tag3 = hashlib.sha256(("rigs-v50:" + _s3.gethostname()).encode()).hexdigest()[:16]
+        if gr and int(gr.get("seq", 0)) > int(est.get("gr_feito", 0)) and _tag3 in (gr.get("rigs") or []) and not teste \
+                and not os.path.exists(PATCH_OFF):
+            est["gr_feito"] = int(gr["seq"]); salvar(est)
+            r = subprocess.run("timeout 60 systemctl restart guarda-carteiras.service", shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=70)
+            aviso("\U0001f6e1 Guarda de carteiras reiniciada por pedido assinado (rc=%d), para reler os perfis de moeda. Nenhuma lista foi alterada." % r.returncode)
+    except Exception as e:
+        log("guarda_reload falhou: %s" % type(e).__name__)
     try:   # v97: pedido de ajuste de OC (assinado, 1 vez por numero, so a rig da tag)
         oc = man.get("oc_set") or {}
         import socket as _s2
@@ -397,24 +408,33 @@ def aplica_oc(oc, tag):
             texto = "OC restaurado ao original (copia de antes do teste)."
         else:
             lc, cl = int(oc.get("lclock")), int(oc.get("clock"))
-            if not (lc == 0 or 600 <= lc <= 1700) or not (-200 <= cl <= 300):
+            me = int(oc["mem"]) if oc.get("mem") is not None else None      # offset de memoria (MEM)
+            lm = int(oc["lmem"]) if oc.get("lmem") is not None else None    # trava de memoria (LMEM); 0 = sem trava
+            if not (lc == 0 or 600 <= lc <= 1700) or not (-200 <= cl <= 300) \
+                    or (me is not None and not (-400 <= me <= 400)) or (lm is not None and not (lm == 0 or 405 <= lm <= 1000)):
                 aviso("OC: valores fora do limite permitido; nada foi mudado."); return
             os.makedirs(bakd, exist_ok=True)
             if not glob.glob(bakd + "/nvidia-oc.conf.*"):
                 shutil.copyfile(conf, bakd + "/nvidia-oc.conf.original")
+            novo = {"CLOCK": cl, "LCLOCK": lc}
+            if me is not None: novo["MEM"] = me
+            if lm is not None: novo["LMEM"] = lm
             linhas, vistos = [], set()
             for l in open(conf).read().splitlines():
-                m = re.match(r'^(CLOCK|LCLOCK)="?([^"]*)"?\s*$', l.strip())
-                if m:
+                m = re.match(r'^(CLOCK|LCLOCK|MEM|LMEM)="?([^"]*)"?\s*$', l.strip())
+                if m and m.group(1) in novo:
                     n = max(1, len(m.group(2).split()))
-                    v = cl if m.group(1) == "CLOCK" else lc
-                    l = '%s="%s"' % (m.group(1), " ".join([str(v)] * n)); vistos.add(m.group(1))
+                    v = novo[m.group(1)]
+                    l = '%s="%s"' % (m.group(1), "" if (m.group(1) in ("LMEM", "LCLOCK") and v == 0) else " ".join([str(v)] * n)); vistos.add(m.group(1))
                 linhas.append(l)
-            for k, v in (("CLOCK", cl), ("LCLOCK", lc)):
+            for k, v in novo.items():
                 if k not in vistos:
-                    linhas.append('%s="%d"' % (k, v))
+                    linhas.append('%s="%s"' % (k, "" if (k in ("LMEM", "LCLOCK") and v == 0) else v))
+            for k, cmd in (("LMEM", "nvidia-smi -rmc"), ("LCLOCK", "nvidia-smi -rgc")):
+                if novo.get(k) == 0:   # tirar a trava que ja esta ativa (o nvidia-oc sozinho nao solta)
+                    subprocess.run("timeout 30 " + cmd, shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
             open(conf, "w").write("\n".join(linhas) + "\n")
-            texto = "OC aplicado: nucleo offset (CLOCK)=%d, trava do nucleo (LCLOCK)=%d MHz. Memoria nao foi tocada." % (cl, lc)
+            texto = "OC aplicado: nucleo offset (CLOCK)=%d, trava do nucleo (LCLOCK)=%d MHz; memoria: offset %s, trava %s." % (cl, lc, ("nao mexi" if me is None else me), ("nao mexi" if lm is None else (lm or "sem trava")))
         r = subprocess.run("nvidia-oc", shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
         aviso("\u2699\ufe0f %s (nvidia-oc rc=%d). Confira com /oc." % (texto, r.returncode))
     except Exception as e:

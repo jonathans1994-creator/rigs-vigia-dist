@@ -41,6 +41,6 @@ for pf in sorted(glob.glob("rigs/patches/*.json")):
     exp = datetime.datetime.strptime(sp["expira"], "%Y-%m-%d").replace(hour=23, minute=59, tzinfo=datetime.timezone.utc).timestamp()
     patches.append({"id": sp["id"], "src": pf, "sha256": hashlib.sha256(raw).hexdigest(), "rigs": sp["rigs"], "expira": exp, "descricao": sp.get("descricao", "")})
 seq = int(sys.argv[1]); v = "v%d" % seq
-json.dump(dict({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles, "patches": patches}, **({"teste_moeda": json.load(open("teste_moeda.json"))} if os.path.exists("teste_moeda.json") else {}), **({"oc_set": json.load(open("oc_set.json"))} if os.path.exists("oc_set.json") else {}), **({"diag_modo": "completo"} if "--completo" in _args else {})) , open("manifest.json", "w"), indent=1)
+json.dump(dict({"versao": v, "seq": seq, "diag_seq": dseq, "roles": roles, "patches": patches}, **({"teste_moeda": json.load(open("teste_moeda.json"))} if os.path.exists("teste_moeda.json") else {}), **({"oc_set": json.load(open("oc_set.json"))} if os.path.exists("oc_set.json") else {}), **({"guarda_reload": json.load(open("guarda_reload.json"))} if os.path.exists("guarda_reload.json") else {}), **({"diag_modo": "completo"} if "--completo" in _args else {})) , open("manifest.json", "w"), indent=1)
 subprocess.check_call(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", "/home/claude/.signing/priv.pem", "-in", "manifest.json", "-out", "manifest.sig"])
 print("manifest", v, "assinado")
