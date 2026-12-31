@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cpu_switcher.py v16 (30/12: as 3 moedas em igualdade, sem regra especial de saida do Xelis) ; v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
+# cpu_switcher.py v17 (margem 10%, 6 h entre trocas) ; v16 (30/12: as 3 moedas em igualdade, sem regra especial de saida do Xelis) ; v15 (29/12: troca so apos 3 verificacoes seguidas, 1 h entre trocas) ; v14 (29/12: decide pela media de 6 medidas; sai do Xelis so com 7% a mais) ; v13 (28/12: margem minima 20%, intervalo minimo 3 h, sai do Xelis so quando ele deixa de ser melhor) ; v12 (Xelis tambem na Bancada: MINER2 xmrig-new <-> custom SRBMiner) - troca a moeda da CPU (XMR / Tari) pela que rende mais, com margem e trava de tempo.
 # Nao imprime nem guarda carteira/usuario. So muda a linha do pool (XMRIG_NEW_URL) e o rotulo META do wallet.conf.
 import math, json, os, re, sys, time, shutil, subprocess, urllib.request
 
@@ -25,8 +25,8 @@ COINS = {
     "xel": {"id": "459-xel-xelishashv3", "url": "xel-br.kryptex.network:7019", "urls": ["xel-br.kryptex.network:7019"], "nome": "Xelis (XEL)", "taxa": 0.015, "prio": 2,
             "srb": True, "ratio": 0.86, "ruim_h": 24, "tempo_share": 2400},
 }
-MARGEM_MIN = 0.20          # piso: vale mais que o valor salvo em cpu_sw.json (as rigs ja tem 0.15 gravado)
-MIN_TROCA_MIN = 3600       # v15: 1 h entre trocas (igual as GPUs; antes 3 h)
+MARGEM_MIN = 0.10          # v17 (30/12): margem fixa de 10% (~R$0,10/dia por rig) para qualquer par; vale mais que o valor salvo em cpu_sw.json
+MIN_TROCA_MIN = 21600     # v17: 6 h entre trocas (evita ficar trocando por diferenca pequena)
 VOTOS = 3                  # v15: verificacoes seguidas a favor da mesma moeda (a cada ~10 min)
 RIG = P("RIG_CONF", "/hive-config/rig.conf")
 PADRAO = {"ativo": True, "margem": 0.15, "min_troca_s": 3600, "moedas": ["xmr", "xtm"],
@@ -332,7 +332,7 @@ def escolhe(atual, sc, livres, cfg):
 def main():
     cfg = jload(CFG, PADRAO)
     for k, v in PADRAO.items(): cfg.setdefault(k, v)
-    cfg["margem"] = max(cfg["margem"], MARGEM_MIN)
+    cfg["margem"] = MARGEM_MIN
     est = jload(EST, {})
     if cfg.get("desligado"): return 0     # para desligar numa rig: "desligado": true em cpu_sw.json
     if os.path.exists(BENCH): log("teste em andamento, nada a fazer"); return 0

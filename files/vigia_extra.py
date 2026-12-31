@@ -601,6 +601,27 @@ def coleta_chaves():
                 out.append("XMRIG_NEW_URL: %s" % (", ".join(u) if u else "(fora do padrao kryptex; oculto)"))
             m = re.search(r'"xmrig-new":\{"coin":"([A-Z]+)"', t)
             out.append("moeda marcada (xmrig-new): %s" % (m.group(1) if m else "(nao achei)"))
+    try:   # hardware e versoes (so leitura, nada secreto)
+        ci = open("/proc/cpuinfo", errors="replace").read()
+        mod = re.search(r"model name\s*:\s*(.+)", ci)
+        out.append("CPU: %s \u00b7 %d threads" % ((mod.group(1).strip() if mod else "?")[:50], len(re.findall(r"^processor\s*:", ci, re.M))))
+        mi = open("/proc/meminfo").read()
+        out.append("RAM: %.1f GB \u00b7 hugepages: %s" % (int(re.search(r"MemTotal:\s*(\d+)", mi).group(1)) / 1048576.0, open("/proc/sys/vm/nr_hugepages").read().strip()))
+    except Exception:
+        pass
+    for m in ("srbminer", "xmrig-new"):
+        try:
+            mf = open("/hive/miners/%s/h-manifest.conf" % m, errors="replace").read()
+            v = re.search(r"^(?:MINER_LATEST_VER|CUSTOM_VERSION)=\"?([0-9][0-9A-Za-z._-]*)", mf, re.M)
+            tem = [x for x in os.listdir("/hive/miners/%s" % m) if x.lower().startswith(("srbminer-multi", "xmrig"))][:3] if os.path.isdir("/hive/miners/%s" % m) else []
+            out.append("%s: manifesto %s; pastas: %s" % (m, v.group(1) if v else "(sem versao)", ", ".join(re.sub(r"[^A-Za-z0-9._-]", "", x) for x in tem) or "-"))
+        except Exception as e:
+            out.append("%s: sem leitura (%s)" % (m, type(e).__name__))
+    try:
+        cj = json.load(open("/home/user/cpu_sw.json"))
+        out.append("cpu_sw.json: hs=%s casa=%s" % (cj.get("hs"), cj.get("casa")))
+    except Exception:
+        out.append("cpu_sw.json: nao existe nesta rig")
     d = "/hive/miners"
     try:
         out.append("minerador srbminer instalado: %s; custom: %s" % ("sim" if glob.glob(d + "/srbminer*") else "nao", ", ".join(sorted(x.split("/")[-1] for x in glob.glob(d + "/custom/*") if "." not in x.split("/")[-1]))[:80] or "nenhum"))
