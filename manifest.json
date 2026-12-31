@@ -1,6 +1,6 @@
 {
- "versao": "v91",
- "seq": 91,
+ "versao": "v92",
+ "seq": 92,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -331,10 +331,10 @@
   }
  ],
  "teste_moeda": {
-  "seq": 3,
+  "seq": 4,
   "rigs": [
    "ad6ad2d2339ad2c9"
   ],
-  "moeda": "xmr"
+  "moeda": "xel"
  }
 }
