@@ -1,6 +1,6 @@
 {
- "versao": "v109",
- "seq": 109,
+ "versao": "v110",
+ "seq": 110,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -330,19 +330,12 @@
    "descricao": "Rig 1: virgula decimal tambem em numero seguido de ponto final (ex.: fator 0.21.)"
   }
  ],
- "teste_moeda": {
-  "seq": 11,
-  "rigs": [
-   "1cd87b97f5cba440"
-  ],
-  "moeda": "xmr"
- },
  "oc_set": {
-  "seq": 3,
+  "seq": 4,
   "rigs": [
    "665c77f47c195f5d"
   ],
-  "lclock": 1350,
+  "lclock": 1450,
   "clock": 125
  },
  "guarda_reload": {
