@@ -1,0 +1,22 @@
+{
+ "id": "029_publica_moeda_scores_rigs23",
+ "descricao": "Rigs 2 e 3: o feed leva a moeda e o rendimento por moeda da CPU (so leitura de cpu_sw_estado.json)",
+ "rigs": [
+  "1951cc2b86b546b4",
+  "ad6ad2d2339ad2c9"
+ ],
+ "expira": "2027-03-31",
+ "alvo": "/home/user/publica_rig.py",
+ "ops": [
+  {
+   "tipo": "trocar",
+   "antigo": "        s[\"m2\"] = minerador(p.get(\"miner_stats2\"), p.get(\"total_khs2\")); s[\"miner2\"] = p.get(\"miner2\")\n",
+   "novo": "        s[\"m2\"] = minerador(p.get(\"miner_stats2\"), p.get(\"total_khs2\")); s[\"miner2\"] = p.get(\"miner2\")\n        try:\n            if s[\"m2\"]:\n                s[\"m2\"][\"coin\"] = {\"xmr\": 1, \"xtm\": 2, \"xel\": 3}.get(str(json.load(open(P + \"/cpu_sw_estado.json\")).get(\"coin\")), 0)\n        except Exception:\n            pass\n"
+  },
+  {
+   "tipo": "trocar",
+   "antigo": "                s[\"m2\"][\"coin\"] = {\"xmr\": 1, \"xtm\": 2, \"xel\": 3}.get(str(json.load(open(P + \"/cpu_sw_estado.json\")).get(\"coin\")), 0)\n",
+   "novo": "                _e = json.load(open(P + \"/cpu_sw_estado.json\"))\n                s[\"m2\"][\"coin\"] = {\"xmr\": 1, \"xtm\": 2, \"xel\": 3}.get(str(_e.get(\"coin\")), 0)\n                _sm = _e.get(\"score_med\") or _e.get(\"ultimo_score\") or {}\n                s[\"m2\"][\"s\"] = {k: float(\"%.4g\" % (float(_sm[k]) * 1e8)) for k in (\"xmr\", \"xtm\", \"xel\") if _sm.get(k)}\n"
+  }
+ ]
+}

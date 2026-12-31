@@ -1,6 +1,6 @@
 {
- "versao": "v117",
- "seq": 117,
+ "versao": "v118",
+ "seq": 118,
  "diag_seq": 6,
  "roles": {
   "cpu": [
@@ -388,6 +388,17 @@
    ],
    "expira": 1806537540.0,
    "descricao": "Rig 1: /rentabilidade usa o rendimento por moeda calculado pelo trocador de cada rig (corrige o Xelis inflado)"
+  },
+  {
+   "id": "029_publica_moeda_scores_rigs23",
+   "src": "rigs/patches/029_publica_moeda_scores_rigs23.json",
+   "sha256": "e907712221274c4ae10acaa1b2b784e53d23685917bae599cf1ceccfe3bc1f04",
+   "rigs": [
+    "1951cc2b86b546b4",
+    "ad6ad2d2339ad2c9"
+   ],
+   "expira": 1806537540.0,
+   "descricao": "Rigs 2 e 3: o feed leva a moeda e o rendimento por moeda da CPU (so leitura de cpu_sw_estado.json)"
   }
  ],
  "oc_set": {
