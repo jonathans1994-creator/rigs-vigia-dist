@@ -250,7 +250,7 @@ def resgate_msgs(agora):
 
 
 # ---- perguntas pelo bot (/oc, /sis): so leitura, lista fixa; o bot central pede por ntfy e a rig responde no Telegram ----
-INFO_TIPOS = ("oc", "sis", "log", "auditoria")
+INFO_TIPOS = ("oc", "sis", "log", "auditoria", "chaves")
 INFO_OC_CONF, INFO_OC_LOG = "/hive-config/nvidia-oc.conf", "/var/log/nvidia-oc.log"
 INFO_IDS = "/home/user/info_ids.json"
 INFO_MEM_ALVO = 405          # clock de memoria esperado no PRL (MHz)
@@ -576,7 +576,40 @@ def coleta_ver(nome, ini, fim):
         out.append("%d %s" % (i, "(linha omitida)" if _AUD_SEG.search(l) else l[:120]))
     return "\n".join(out)[:3800]
 
+def coleta_chaves():
+    """Formato da configuracao do Hive (SO leitura): nomes das variaveis de rig.conf e wallet.conf e so valores nao secretos
+    (MINER, MINER2, moeda e pool kryptex). Nunca mostra usuario, carteira, senha nem tokens."""
+    import glob
+    out = ["\U0001F511 Config do Hive (s\u00f3 nomes)"]
+    for arq, so_miner in (("/hive-config/rig.conf", True), ("/hive-config/wallet.conf", False)):
+        try:
+            t = open(arq, encoding="utf-8", errors="replace").read()
+        except Exception:
+            out.append("%s: sem leitura" % arq.split("/")[-1]); continue
+        chaves = re.findall(r"^([A-Z][A-Z0-9_]*)=", t, re.M)
+        if so_miner:
+            for k in ("MINER", "MINER2"):
+                m = re.search(r"^%s=(.*)$" % k, t, re.M)
+                out.append("%s=%s" % (k, re.sub(r"[^A-Za-z0-9_.-]", "", m.group(1)) if m else "(nao existe)"))
+            out.append("rig.conf: %d variaveis" % len(chaves))
+        else:
+            ver = [k for k in chaves if k.startswith(("XMRIG", "SRBMINER", "CUSTOM", "MINER"))]
+            out.append("wallet.conf: %d variaveis; do CPU/minerador: %s" % (len(chaves), ", ".join(ver) or "nenhuma"))
+            m = re.search(r'^XMRIG_NEW_URL="([^"]*)"', t, re.M)
+            if m:
+                u = [x.strip() for x in m.group(1).splitlines() if re.fullmatch(r"[a-z0-9.-]+\.kryptex\.network:\d+", x.strip())]
+                out.append("XMRIG_NEW_URL: %s" % (", ".join(u) if u else "(fora do padrao kryptex; oculto)"))
+            m = re.search(r'"xmrig-new":\{"coin":"([A-Z]+)"', t)
+            out.append("moeda marcada (xmrig-new): %s" % (m.group(1) if m else "(nao achei)"))
+    d = "/hive/miners"
+    try:
+        out.append("minerador srbminer instalado: %s; custom: %s" % ("sim" if glob.glob(d + "/srbminer*") else "nao", ", ".join(sorted(x.split("/")[-1] for x in glob.glob(d + "/custom/*") if "." not in x.split("/")[-1]))[:80] or "nenhum"))
+    except Exception:
+        pass
+    return "\n".join(out)[:3500]
+
 def _info_texto(tipo):
+    if tipo == "chaves": return coleta_chaves()
     if tipo == "auditoria": return coleta_aud()
     return coleta_oc() if tipo == "oc" else (coleta_sis() if tipo == "sis" else coleta_log())
 
@@ -586,7 +619,7 @@ def cmd_info(txt):
     p = txt.strip().split()
     tipo = p[0].lstrip("/").split("@")[0].lower() if p else ""
     if tipo not in INFO_TIPOS:
-        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas] (/auditoria [cpu] ou /auditoria ver arquivo ini fim, so na Rig 1)"
+        return "Uso: /oc, /sis ou /log [rig1|rig2|rig3|bancada|todas] (/auditoria [cpu] ou /auditoria ver arquivo ini fim, so na Rig 1; /chaves [rig])"
     if tipo == "auditoria":   # so a Rig 1 (onde ficam o bot e o calibrador); opcao 'cpu' mostra o calculo da receita das CPUs
         if len(p) >= 5 and p[1].lower() == "ver" and p[3].isdigit() and p[4].isdigit():
             return "Rig 1:\n" + coleta_ver(p[2].lower(), int(p[3]), int(p[4]))
