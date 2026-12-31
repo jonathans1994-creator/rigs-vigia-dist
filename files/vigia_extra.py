@@ -613,7 +613,7 @@ def coleta_chaves():
         try:
             mf = open("/hive/miners/%s/h-manifest.conf" % m, errors="replace").read()
             v = re.search(r"^(?:MINER_LATEST_VER|CUSTOM_VERSION)=\"?([0-9][0-9A-Za-z._-]*)", mf, re.M)
-            tem = [x for x in os.listdir("/hive/miners/%s" % m) if x.lower().startswith(("srbminer-multi", "xmrig"))][:3] if os.path.isdir("/hive/miners/%s" % m) else []
+            tem = sorted(os.listdir("/hive/miners/%s" % m))[:10] if os.path.isdir("/hive/miners/%s" % m) else []
             out.append("%s: manifesto %s; pastas: %s" % (m, v.group(1) if v else "(sem versao)", ", ".join(re.sub(r"[^A-Za-z0-9._-]", "", x) for x in tem) or "-"))
         except Exception as e:
             out.append("%s: sem leitura (%s)" % (m, type(e).__name__))

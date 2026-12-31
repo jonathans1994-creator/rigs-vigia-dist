@@ -135,9 +135,16 @@ def srb_pasta():
 def srb_versao():
     v = srb_pasta()
     return tuple(int(x) for x in v.split(".") if x.isdigit()) if v else (0,)
+def srb_manifesto():
+    """versao do SRBMiner no manifesto do Hive (tupla); o Hive baixa o pacote sozinho na 1a vez que o minerador sobe"""
+    try:
+        t = open(SRB_DIR_HIVE + "/h-manifest.conf", errors="replace").read()
+        m = re.search(r'^MINER_LATEST_VER=?"?([0-9][0-9.]*)', t, re.M)
+        return tuple(int(x) for x in m.group(1).split(".") if x.isdigit()) if m else (0,)
+    except Exception: return (0,)
 def gpu_xel_ok():
-    """Xelis no SRBMiner do Hive (MINER2): precisa do binario e de versao >= 3.0 (4.x atual)"""
-    return gpu_liberada() and srb_versao() >= (3, 0)
+    """Xelis no SRBMiner do Hive (MINER2): manifesto >= 3.0 (o binario pode ainda nao estar baixado; se nao subir, a troca desfaz sozinha)"""
+    return gpu_liberada() and max(srb_versao(), srb_manifesto()) >= (3, 0)
 
 def xel_possivel():
     """Xelis: rig so de CPU com xmrig-new como unico minerador, ou Bancada (SRBMiner custom no lugar do xmrig)"""
@@ -464,7 +471,11 @@ def forcar(c):
     cfg = jload(CFG, PADRAO); est = jload(EST, {})
     a = coin_atual()
     if c not in COINS or a not in COINS: print("moeda/estado invalido"); return 1
-    if COINS[c].get("srb") and not xel_possivel(): print("esta rig nao faz Xelis (minerador ja usado ou nao e xmrig-new)"); return 1
+    if COINS[c].get("srb") and not xel_possivel():
+        print("esta rig nao faz Xelis (minerador ja usado ou nao e xmrig-new)")
+        log("teste recusado: xelis nao possivel (gpu_rig=%s liberada=%s srb manifesto=%s)" % (gpu_rig(), gpu_liberada(), srb_manifesto()))
+        notifica("⚠️ Teste de moeda recusado: Xelis ainda não é possível nesta rig (gpu_rig=%s, liberada=%s, SRBMiner no manifesto=%s)." % (gpu_rig(), gpu_liberada(), ".".join(map(str, srb_manifesto()))))
+        return 1
     if a == c: print("ja esta em", c); return 0
     ok = troca(a, c, "teste manual", est)
     print("ok" if ok else "falhou e voltou"); return 0 if ok else 2
